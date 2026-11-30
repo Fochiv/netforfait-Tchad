@@ -250,9 +250,6 @@ require dirname(__DIR__) . '/includes/header.php';
                     </nav>
                 <?php endif; ?>
             </section>
-            <p class="admin-note"><?= h(lang() === 'fr'
-                ? 'Seul un paiement confirmé par le service de paiement peut être livré. Actualisez les commandes en attente pour vérifier leur dernier état.'
-                : 'Only a payment confirmed by the payment service can be delivered. Refresh pending orders to check their latest status.') ?></p>
         </div>
     </main>
 </div>

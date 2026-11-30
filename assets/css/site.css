@@ -1283,20 +1283,50 @@ body.site-body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
     flex: 0 1 auto;
     gap: 9px;
     padding: 0 13px;
-    border: 1px solid #b42332;
+    border: 1px solid #1458b8;
     border-radius: 12px;
-    background: #b42332;
+    background: #1458b8;
     color: #fff;
     font-size: 13px;
     font-weight: 800;
-    box-shadow: 0 3px 9px rgba(180, 35, 50, .17);
+    box-shadow: 0 3px 9px rgba(20, 88, 184, .17);
     transition: transform .16s ease, border-color .16s ease, background-color .16s ease, color .16s ease, box-shadow .16s ease;
 }
-.admin-body .order-status-filter strong { min-width: 22px; padding: 3px 6px; background: rgba(255, 255, 255, .18); color: #fff; font-size: 11px; }
-.admin-body .order-status-filters .order-status-filter:hover,
-.admin-body .order-status-filters .order-status-filter.active { border-color: #1458b8; background: #1458b8; color: #fff; box-shadow: 0 4px 12px rgba(20, 88, 184, .2); }
-.admin-body .order-status-filters .order-status-filter:hover strong,
-.admin-body .order-status-filters .order-status-filter.active strong { background: rgba(255, 255, 255, .2); color: #fff; }
+.admin-body .order-status-filter strong { min-width: 22px; padding: 3px 6px; background: rgba(255, 255, 255, .2); color: #fff; font-size: 11px; }
+.admin-body .order-status-filters .order-status-filter:not(.active):hover { border-color: #1458b8; background: #fff; color: #1458b8; box-shadow: 0 4px 12px rgba(20, 88, 184, .15); }
+.admin-body .order-status-filters .order-status-filter:not(.active):hover strong { background: #eaf2fd; color: #1458b8; }
+.admin-body .order-status-filters .order-status-filter.pending_payment { border-color: #edc45a; background: #f8d878; color: #573f00; }
+.admin-body .order-status-filters .order-status-filter.pending_payment strong { background: rgba(87, 63, 0, .12); color: #573f00; }
+.admin-body .order-status-filters .order-status-filter.pending_payment:not(.active):hover { border-color: #b7791f; background: #fff; color: #8b5a0b; }
+.admin-body .order-status-filters .order-status-filter.pending_payment:not(.active):hover strong { background: #fff4d5; color: #8b5a0b; }
+.admin-body .order-status-filters .order-status-filter.pending_payment.active { border-color: #b7791f; background: #b7791f; color: #fff; }
+.admin-body .order-status-filters .order-status-filter.pending_payment.active strong { background: rgba(255, 255, 255, .2); color: #fff; }
+.admin-body .order-status-filters .order-status-filter.payment_unknown { border-color: #e28a34; background: #f2a34d; color: #5a2e00; }
+.admin-body .order-status-filters .order-status-filter.payment_unknown strong { background: rgba(90, 46, 0, .12); color: #5a2e00; }
+.admin-body .order-status-filters .order-status-filter.payment_unknown:not(.active):hover { border-color: #c05a13; background: #fff; color: #a34c0d; }
+.admin-body .order-status-filters .order-status-filter.payment_unknown:not(.active):hover strong { background: #fff0e0; color: #a34c0d; }
+.admin-body .order-status-filters .order-status-filter.payment_unknown.active { border-color: #c05a13; background: #c05a13; color: #fff; }
+.admin-body .order-status-filters .order-status-filter.payment_unknown.active strong { background: rgba(255, 255, 255, .2); color: #fff; }
+.admin-body .order-status-filters .order-status-filter.paid { border-color: #63b38b; background: #c7ecd8; color: #115536; }
+.admin-body .order-status-filters .order-status-filter.paid strong { background: rgba(17, 85, 54, .12); color: #115536; }
+.admin-body .order-status-filters .order-status-filter.paid:not(.active):hover { border-color: #16835e; background: #fff; color: #16724f; }
+.admin-body .order-status-filters .order-status-filter.paid:not(.active):hover strong { background: #eaf7f1; color: #16724f; }
+.admin-body .order-status-filters .order-status-filter.paid.active { border-color: #16835e; background: #16835e; color: #fff; }
+.admin-body .order-status-filters .order-status-filter.paid.active strong { background: rgba(255, 255, 255, .2); color: #fff; }
+.admin-body .order-status-filters .order-status-filter.delivered { border-color: #51a9a3; background: #bee6e2; color: #0c514c; }
+.admin-body .order-status-filters .order-status-filter.delivered strong { background: rgba(12, 81, 76, .12); color: #0c514c; }
+.admin-body .order-status-filters .order-status-filter.delivered:not(.active):hover { border-color: #0f766e; background: #fff; color: #0f766e; }
+.admin-body .order-status-filters .order-status-filter.delivered:not(.active):hover strong { background: #e6f5f3; color: #0f766e; }
+.admin-body .order-status-filters .order-status-filter.delivered.active { border-color: #0f766e; background: #0f766e; color: #fff; }
+.admin-body .order-status-filters .order-status-filter.delivered.active strong { background: rgba(255, 255, 255, .2); color: #fff; }
+.admin-body .order-status-filters .order-status-filter.failed { border-color: #d76d78; background: #f3c0c5; color: #761a25; }
+.admin-body .order-status-filters .order-status-filter.failed strong { background: rgba(118, 26, 37, .12); color: #761a25; }
+.admin-body .order-status-filters .order-status-filter.failed:not(.active):hover { border-color: #b42332; background: #fff; color: #a51e2b; }
+.admin-body .order-status-filters .order-status-filter.failed:not(.active):hover strong { background: #fff0f1; color: #a51e2b; }
+.admin-body .order-status-filters .order-status-filter.failed.active { border-color: #b42332; background: #b42332; color: #fff; }
+.admin-body .order-status-filters .order-status-filter.failed.active strong { background: rgba(255, 255, 255, .2); color: #fff; }
+.admin-body .order-filter-toggle { border-color: #1458b8; background: #1458b8; color: #fff; }
+.admin-body .order-filter-toggle:hover { border-color: #104a9d; background: #104a9d; color: #fff; box-shadow: 0 5px 13px rgba(20, 88, 184, .2); }
 
 .admin-body .button-check-payment {
     min-width: 112px;
