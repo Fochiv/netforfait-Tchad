@@ -1,13 +1,43 @@
 <?php
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/bootstrap.php';
+require_once dirname(__DIR__) . '/includes/admin_order_actions.php';
 require_admin();
 $pdo = db();
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     verify_csrf();
-    $orderId = filter_var($_POST['order_id'] ?? null, FILTER_VALIDATE_INT);
     $action = (string) ($_POST['action'] ?? '');
+    if ($action === 'refresh_all_payments_batch') {
+        header('Content-Type: application/json; charset=utf-8');
+        $cursorInput = $_POST['cursor'] ?? '0';
+        $cursor = is_scalar($cursorInput) ? filter_var($cursorInput, FILTER_VALIDATE_INT) : false;
+        $maxIdInput = $_POST['max_id'] ?? '0';
+        $maxId = is_scalar($maxIdInput) ? filter_var($maxIdInput, FILTER_VALIDATE_INT) : false;
+        if (!is_int($cursor) || $cursor < 0 || !is_int($maxId) || $maxId < 0) {
+            http_response_code(400);
+            echo json_encode(['success' => false], JSON_THROW_ON_ERROR);
+            exit;
+        }
+
+        try {
+            $databaseMaxId = (int) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM orders')->fetchColumn();
+            $batch = admin_refresh_pending_payment_batch(
+                $pdo,
+                $cursor,
+                min($maxId, $databaseMaxId),
+                'refresh_mobile_money_order_status'
+            );
+        } catch (Throwable) {
+            http_response_code(500);
+            echo json_encode(['success' => false], JSON_THROW_ON_ERROR);
+            exit;
+        }
+        echo json_encode(['success' => true] + $batch, JSON_THROW_ON_ERROR);
+        exit;
+    }
+
+    $orderId = filter_var($_POST['order_id'] ?? null, FILTER_VALIDATE_INT);
     if (!$orderId) {
         flash('error', lang() === 'fr' ? 'Commande introuvable.' : 'Order not found.');
     } elseif ($action === 'deliver') {
@@ -69,9 +99,16 @@ foreach ($countRows as $countRow) {
     }
 }
 $allOrdersCount = (int) $pdo->query('SELECT COUNT(*) FROM orders')->fetchColumn();
+$verificationSummary = $pdo->query("SELECT COUNT(*) AS total, COALESCE(MAX(id), 0) AS max_id FROM orders
+    WHERE status IN ('pending_payment', 'payment_unknown')
+      AND payment_intent_id IS NOT NULL
+      AND payment_intent_id <> ''")->fetch(PDO::FETCH_ASSOC) ?: ['total' => 0, 'max_id' => 0];
+$pendingVerificationCount = (int) $verificationSummary['total'];
+$pendingVerificationMaxId = (int) $verificationSummary['max_id'];
 $requestedStatus = (string) ($_GET['status'] ?? '');
 $allowedStatus = array_key_exists($requestedStatus, $statusOptions) ? $requestedStatus : '';
 $search = trim((string) ($_GET['q'] ?? ''));
+$filterPanelOpen = $search !== '' || $allowedOperator !== '';
 $whereSql = ' WHERE 1 = 1';
 $params = [];
 if ($allowedStatus !== '') {
@@ -117,7 +154,14 @@ require dirname(__DIR__) . '/includes/header.php';
         <div class="admin-content">
             <?php if ($flashMessage): ?><div class="admin-alert <?= h($flashMessage['type']) ?>" role="status"><?= h($flashMessage['message']) ?></div><?php endif; ?>
             <section class="admin-panel orders-panel" data-admin-orders-refresh="30000">
-                <div class="panel-heading"><div><span class="panel-kicker"><?= count($orders) ?> / <?= $filteredOrdersCount ?> <?= h(lang() === 'fr' ? 'commandes affichées' : 'orders shown') ?></span><h2><?= h(lang() === 'fr' ? 'Historique des commandes' : 'Order history') ?></h2></div></div>
+                <div class="panel-heading orders-heading">
+                    <div><span class="panel-kicker"><?= count($orders) ?> / <?= $filteredOrdersCount ?> <?= h(lang() === 'fr' ? 'commandes affichées' : 'orders shown') ?></span><h2><?= h(lang() === 'fr' ? 'Historique des commandes' : 'Order history') ?></h2></div>
+                    <button class="button-primary button-check-all" type="button" data-verify-all data-total="<?= $pendingVerificationCount ?>" data-max-id="<?= $pendingVerificationMaxId ?>" data-csrf="<?= h(csrf_token()) ?>" <?= $pendingVerificationCount === 0 ? 'disabled' : '' ?>>
+                        <span data-verify-all-label><?= h(lang() === 'fr' ? 'Tout vérifier' : 'Check all') ?></span>
+                        <span class="bulk-verify-count" data-verify-all-count><?= $pendingVerificationCount ?></span>
+                    </button>
+                </div>
+                <p class="bulk-verify-status" data-verify-all-status role="status" aria-live="polite" hidden></p>
                 <?php
                 $statusFilters = ['' => [lang() === 'fr' ? 'Toutes' : 'All', $allOrdersCount]];
                 foreach ($statusOptions as $value => $label) {
@@ -138,15 +182,17 @@ require dirname(__DIR__) . '/includes/header.php';
                         </a>
                     <?php endforeach; ?>
                 </nav>
-                <form class="order-search" method="get" action="commandes.php">
+                <button class="button-secondary order-filter-toggle" type="button" data-order-filter-toggle aria-expanded="<?= $filterPanelOpen ? 'true' : 'false' ?>" aria-controls="order-filter-form"
+                    data-open-label="<?= h(lang() === 'fr' ? 'Filtrer' : 'Filter') ?>"
+                    data-close-label="<?= h(lang() === 'fr' ? 'Masquer les filtres' : 'Hide filters') ?>"><?= h($filterPanelOpen
+                        ? (lang() === 'fr' ? 'Masquer les filtres' : 'Hide filters')
+                        : (lang() === 'fr' ? 'Filtrer' : 'Filter')) ?></button>
+                <form class="order-search" id="order-filter-form" method="get" action="commandes.php" <?= $filterPanelOpen ? '' : 'hidden' ?>>
                     <label class="search-field"><?= icon('search') ?><input name="q" type="search" value="<?= h($search) ?>" placeholder="<?= h(lang() === 'fr' ? 'Référence, numéro ou forfait' : 'Reference, number or plan') ?>"></label>
                     <?php if ($allowedStatus !== ''): ?><input type="hidden" name="status" value="<?= h($allowedStatus) ?>"><?php endif; ?>
                     <select class="form-select" name="operator" aria-label="<?= h(lang() === 'fr' ? 'Opérateur' : 'Network') ?>"><option value=""><?= h(lang() === 'fr' ? 'Tous les opérateurs' : 'All networks') ?></option><option value="airtel" <?= $allowedOperator === 'airtel' ? 'selected' : '' ?>>Airtel</option><option value="moov" <?= $allowedOperator === 'moov' ? 'selected' : '' ?>>Moov</option></select>
-                    <button class="button-primary" type="submit"><?= icon('filter') ?> <?= h(lang() === 'fr' ? 'Filtrer' : 'Filter') ?></button>
+                    <button class="button-primary" type="submit"><?= icon('filter') ?> <?= h(lang() === 'fr' ? 'Appliquer les filtres' : 'Apply filters') ?></button>
                 </form>
-                <p class="order-live-note"><span class="order-live-dot" aria-hidden="true"></span><?= h(lang() === 'fr'
-                    ? 'Cette liste s’actualise toutes les 30 secondes. Les notifications confirment automatiquement les paiements; utilisez « Vérifier » pour relire un statut en attente.'
-                    : 'This list refreshes every 30 seconds. Webhooks automatically confirm payments; use “Check” to re-read a pending status.') ?></p>
                 <?php if (!$orders): ?><p class="admin-empty"><?= h(lang() === 'fr' ? 'Aucune commande ne correspond à votre recherche.' : 'No orders match your search.') ?></p><?php else: ?>
                     <div class="table-wrap"><table class="admin-table"><thead><tr><th scope="col"><?= h(lang() === 'fr' ? 'Référence' : 'Reference') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Client' : 'Customer') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Forfait' : 'Plan') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Paiement' : 'Payment') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Montant' : 'Amount') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Statut' : 'Status') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Action' : 'Action') ?></th></tr></thead><tbody>
                     <?php foreach ($orders as $order): ?>

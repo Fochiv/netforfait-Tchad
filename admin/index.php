@@ -31,7 +31,6 @@ $selectedRevenuePeriod = is_string($requestedRevenuePeriod) && isset($revenuePer
     ? $requestedRevenuePeriod
     : '24h';
 $periodTotals = admin_revenue_window_summary($pdo, $revenuePeriods[$selectedRevenuePeriod]['seconds']);
-$periodOrderCount = $periodTotals['total'];
 $periodRevenue = $periodTotals['revenue'];
 $byOperator = $pdo->query("SELECT `operator`, COUNT(*) AS total, COALESCE(SUM(amount),0) AS revenue FROM orders WHERE status IN ('paid','delivered') GROUP BY `operator`")->fetchAll();
 $popular = $pdo->query("SELECT `operator`, package_name, COUNT(*) AS total FROM orders WHERE status IN ('paid','delivered') GROUP BY `operator`, package_name ORDER BY total DESC LIMIT 4")->fetchAll();
@@ -61,8 +60,7 @@ require dirname(__DIR__) . '/includes/header.php';
             </section>
             <section class="admin-panel revenue-period-panel">
                 <div class="revenue-period-heading">
-                    <div><span class="panel-kicker"><?= h(lang() === 'fr' ? 'Ventes confirmées' : 'Confirmed sales') ?></span><h2><?= h(lang() === 'fr' ? 'Revenus par période' : 'Revenue by period') ?></h2></div>
-                    <span class="revenue-total-orders"><strong><?= $totalOrders ?></strong><?= h(lang() === 'fr' ? 'commandes au total' : 'orders total') ?></span>
+                    <div><span class="panel-kicker"><?= h(lang() === 'fr' ? 'Revenus' : 'Revenue') ?></span><h2><?= h(lang() === 'fr' ? 'Revenus par période' : 'Revenue by period') ?></h2></div>
                 </div>
                 <nav class="revenue-period-tabs" aria-label="<?= h(lang() === 'fr' ? 'Choisir une période de revenus' : 'Choose a revenue period') ?>">
                     <?php foreach ($revenuePeriods as $periodKey => $period): ?>
@@ -73,11 +71,7 @@ require dirname(__DIR__) . '/includes/header.php';
                     <div>
                         <span class="revenue-period-window"><?= h($revenuePeriods[$selectedRevenuePeriod]['window']) ?></span>
                         <strong><?= h(format_price($periodRevenue)) ?></strong>
-                        <small><?= $periodOrderCount ?> <?= h(lang() === 'fr' ? 'commande(s) confirmée(s)' : 'confirmed order(s)') ?></small>
                     </div>
-                    <p><?= h(lang() === 'fr'
-                        ? 'Le montant est calculé sur les paiements confirmés uniquement. Chaque période se met à jour automatiquement quand les ventes sortent de sa fenêtre.'
-                        : 'Only confirmed payments are included. Each total updates automatically as sales age out of its time window.') ?></p>
                 </div>
             </section>
             <section class="admin-insights-grid">

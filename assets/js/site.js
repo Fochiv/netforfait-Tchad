@@ -147,8 +147,80 @@
         const refreshDelay = Math.max(10000, Number(adminOrders.dataset.adminOrdersRefresh) || 30000);
         const orderSearchForm = adminOrders.querySelector('.order-search');
         let filtersEdited = false;
+        const filterToggle = adminOrders.querySelector('[data-order-filter-toggle]');
+        if (filterToggle && orderSearchForm) {
+            filterToggle.addEventListener('click', () => {
+                const opening = orderSearchForm.hidden;
+                orderSearchForm.hidden = !opening;
+                filterToggle.setAttribute('aria-expanded', String(opening));
+                filterToggle.textContent = opening ? filterToggle.dataset.closeLabel : filterToggle.dataset.openLabel;
+                filtersEdited = true;
+                if (opening) orderSearchForm.querySelector('input[type="search"]')?.focus();
+            });
+        }
         orderSearchForm?.addEventListener('input', () => { filtersEdited = true; });
         orderSearchForm?.addEventListener('change', () => { filtersEdited = true; });
+        const verifyAllButton = adminOrders.querySelector('[data-verify-all]');
+        const verifyAllStatus = adminOrders.querySelector('[data-verify-all-status]');
+        if (verifyAllButton && verifyAllStatus) {
+            verifyAllButton.addEventListener('click', async () => {
+                if (verifyAllButton.disabled) return;
+                const language = window.NetForfaitTchad?.lang === 'en' ? 'en' : 'fr';
+                const initialTotal = Math.max(0, Number(verifyAllButton.dataset.total) || 0);
+                let cursor = 0;
+                let processed = 0;
+                let errors = 0;
+                let hasMore = true;
+                filtersEdited = true;
+                verifyAllButton.disabled = true;
+                verifyAllButton.setAttribute('aria-busy', 'true');
+                verifyAllStatus.hidden = false;
+                verifyAllStatus.textContent = language === 'en'
+                    ? `Checking pending payments: 0/${initialTotal}`
+                    : `Vérification des paiements en attente : 0/${initialTotal}`;
+
+                try {
+                    while (hasMore) {
+                        const body = new FormData();
+                        body.set('action', 'refresh_all_payments_batch');
+                        body.set('cursor', String(cursor));
+                        body.set('max_id', verifyAllButton.dataset.maxId || '0');
+                        body.set('csrf_token', verifyAllButton.dataset.csrf || '');
+                        const response = await fetch('commandes.php', {
+                            method: 'POST',
+                            body,
+                            headers: { Accept: 'application/json' },
+                            credentials: 'same-origin',
+                        });
+                        const result = await response.json();
+                        if (!response.ok || !result.success) throw new Error('Unable to continue bulk payment verification.');
+
+                        const nextCursor = Number(result.cursor);
+                        if (result.processed > 0 && nextCursor <= cursor) {
+                            throw new Error('Bulk payment verification did not advance.');
+                        }
+                        processed += Number(result.processed) || 0;
+                        errors += Number(result.errors) || 0;
+                        cursor = nextCursor;
+                        hasMore = Boolean(result.has_more);
+                        verifyAllStatus.textContent = language === 'en'
+                            ? `Checking pending payments: ${processed}/${initialTotal}`
+                            : `Vérification des paiements en attente : ${processed}/${initialTotal}`;
+                    }
+
+                    verifyAllStatus.textContent = language === 'en'
+                        ? `Finished: ${processed} checked, ${errors} errors. Refreshing…`
+                        : `Terminé : ${processed} paiement(s) vérifié(s), ${errors} erreur(s). Actualisation…`;
+                    window.setTimeout(() => window.location.reload(), 1200);
+                } catch {
+                    verifyAllStatus.textContent = language === 'en'
+                        ? 'Verification stopped. Reload the page and try again.'
+                        : 'Vérification interrompue. Rechargez la page et réessayez.';
+                    verifyAllButton.disabled = false;
+                    verifyAllButton.removeAttribute('aria-busy');
+                }
+            });
+        }
         const refreshOrders = () => {
             const activeElement = document.activeElement;
             if (document.visibilityState === 'visible' && !filtersEdited && !activeElement?.closest('.order-search')) {
