@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/includes/bootstrap.php';
+require_once dirname(__DIR__) . '/includes/admin_metrics.php';
 require_admin();
 
 $pdo = db();
@@ -8,21 +9,34 @@ $gross = (int) $pdo->query("SELECT COALESCE(SUM(amount), 0) FROM orders WHERE st
 $pending = (int) $pdo->query("SELECT COUNT(*) FROM orders WHERE status IN ('pending_payment', 'payment_unknown')")->fetchColumn();
 $failed = (int) $pdo->query("SELECT COUNT(*) FROM orders WHERE status = 'failed'")->fetchColumn();
 $totalOrders = (int) $pdo->query('SELECT COUNT(*) FROM orders')->fetchColumn();
-$today = gmdate('Y-m-d');
-$weekAgo = gmdate('Y-m-d', time() - 6 * 86400);
-$monthStart = gmdate('Y-m-01');
-$statement = $pdo->prepare("SELECT
-    COALESCE(SUM(CASE WHEN substr(paid_at, 1, 10) = ? THEN amount ELSE 0 END), 0) AS daily,
-    COALESCE(SUM(CASE WHEN substr(paid_at, 1, 10) >= ? THEN amount ELSE 0 END), 0) AS weekly,
-    COALESCE(SUM(CASE WHEN substr(paid_at, 1, 10) >= ? THEN amount ELSE 0 END), 0) AS monthly
-    FROM orders WHERE status IN ('paid', 'delivered')");
-$statement->execute([$today, $weekAgo, $monthStart]);
-$periods = $statement->fetch() ?: ['daily' => 0, 'weekly' => 0, 'monthly' => 0];
+$revenuePeriods = [
+    '24h' => [
+        'seconds' => 24 * 60 * 60,
+        'label' => lang() === 'fr' ? 'Aujourd’hui' : 'Today',
+        'window' => lang() === 'fr' ? 'Dernières 24 heures' : 'Last 24 hours',
+    ],
+    '7d' => [
+        'seconds' => 7 * 24 * 60 * 60,
+        'label' => lang() === 'fr' ? '7 jours' : '7 days',
+        'window' => lang() === 'fr' ? 'Derniers 7 jours' : 'Last 7 days',
+    ],
+    '30d' => [
+        'seconds' => 30 * 24 * 60 * 60,
+        'label' => lang() === 'fr' ? '30 jours' : '30 days',
+        'window' => lang() === 'fr' ? 'Derniers 30 jours' : 'Last 30 days',
+    ],
+];
+$requestedRevenuePeriod = $_GET['period'] ?? '24h';
+$selectedRevenuePeriod = is_string($requestedRevenuePeriod) && isset($revenuePeriods[$requestedRevenuePeriod])
+    ? $requestedRevenuePeriod
+    : '24h';
+$periodTotals = admin_revenue_window_summary($pdo, $revenuePeriods[$selectedRevenuePeriod]['seconds']);
+$periodOrderCount = $periodTotals['total'];
+$periodRevenue = $periodTotals['revenue'];
 $byOperator = $pdo->query("SELECT `operator`, COUNT(*) AS total, COALESCE(SUM(amount),0) AS revenue FROM orders WHERE status IN ('paid','delivered') GROUP BY `operator`")->fetchAll();
 $popular = $pdo->query("SELECT `operator`, package_name, COUNT(*) AS total FROM orders WHERE status IN ('paid','delivered') GROUP BY `operator`, package_name ORDER BY total DESC LIMIT 4")->fetchAll();
 $statusRows = $pdo->query("SELECT status, COUNT(*) AS total FROM orders GROUP BY status")->fetchAll();
 $recent = $pdo->query("SELECT client_reference, `operator`, package_name, amount, customer_phone, payment_method, status, created_at FROM orders ORDER BY created_at DESC, id DESC LIMIT 8")->fetchAll();
-$paidCount = max(1, $gross);
 $activeAdminPage = 'dashboard';
 $pageTitle = lang() === 'fr' ? 'Tableau de bord' : 'Dashboard';
 require dirname(__DIR__) . '/includes/header.php';
@@ -45,11 +59,26 @@ require dirname(__DIR__) . '/includes/header.php';
                 <article class="metric-card"><span class="metric-label"><?= h(lang() === 'fr' ? 'Paiements en attente' : 'Payments pending') ?></span><strong class="metric-value"><?= $pending ?></strong><span class="metric-hint"><?= h(lang() === 'fr' ? 'En attente de confirmation' : 'Awaiting confirmation') ?></span></article>
                 <article class="metric-card"><span class="metric-label"><?= h(lang() === 'fr' ? 'Commandes échouées' : 'Failed orders') ?></span><strong class="metric-value"><?= $failed ?></strong><span class="metric-hint"><?= h(lang() === 'fr' ? 'Paiement non confirmé' : 'Payment not confirmed') ?></span></article>
             </section>
-            <section class="period-grid">
-                <article class="period-card"><span><?= h(lang() === 'fr' ? 'Aujourd’hui' : 'Today') ?></span><strong><?= h(format_price($periods['daily'])) ?></strong><small><?= h(lang() === 'fr' ? 'Ventes confirmées' : 'Confirmed sales') ?></small></article>
-                <article class="period-card"><span><?= h(lang() === 'fr' ? 'Cette semaine' : 'This week') ?></span><strong><?= h(format_price($periods['weekly'])) ?></strong><small><?= h(lang() === 'fr' ? 'Ventes confirmées' : 'Confirmed sales') ?></small></article>
-                <article class="period-card"><span><?= h(lang() === 'fr' ? 'Ce mois' : 'This month') ?></span><strong><?= h(format_price($periods['monthly'])) ?></strong><small><?= h(lang() === 'fr' ? 'Ventes confirmées' : 'Confirmed sales') ?></small></article>
-                <article class="period-card"><span><?= h(lang() === 'fr' ? 'Commandes totales' : 'Total orders') ?></span><strong><?= $totalOrders ?></strong><small><?= h(lang() === 'fr' ? 'Tous statuts' : 'All statuses') ?></small></article>
+            <section class="admin-panel revenue-period-panel">
+                <div class="revenue-period-heading">
+                    <div><span class="panel-kicker"><?= h(lang() === 'fr' ? 'Ventes confirmées' : 'Confirmed sales') ?></span><h2><?= h(lang() === 'fr' ? 'Revenus par période' : 'Revenue by period') ?></h2></div>
+                    <span class="revenue-total-orders"><strong><?= $totalOrders ?></strong><?= h(lang() === 'fr' ? 'commandes au total' : 'orders total') ?></span>
+                </div>
+                <nav class="revenue-period-tabs" aria-label="<?= h(lang() === 'fr' ? 'Choisir une période de revenus' : 'Choose a revenue period') ?>">
+                    <?php foreach ($revenuePeriods as $periodKey => $period): ?>
+                        <a href="?period=<?= h($periodKey) ?>" class="<?= $selectedRevenuePeriod === $periodKey ? 'active' : '' ?>" <?= $selectedRevenuePeriod === $periodKey ? 'aria-current="page"' : '' ?>><?= h($period['label']) ?></a>
+                    <?php endforeach; ?>
+                </nav>
+                <div class="revenue-period-result">
+                    <div>
+                        <span class="revenue-period-window"><?= h($revenuePeriods[$selectedRevenuePeriod]['window']) ?></span>
+                        <strong><?= h(format_price($periodRevenue)) ?></strong>
+                        <small><?= $periodOrderCount ?> <?= h(lang() === 'fr' ? 'commande(s) confirmée(s)' : 'confirmed order(s)') ?></small>
+                    </div>
+                    <p><?= h(lang() === 'fr'
+                        ? 'Le montant est calculé sur les paiements confirmés uniquement. Chaque période se met à jour automatiquement quand les ventes sortent de sa fenêtre.'
+                        : 'Only confirmed payments are included. Each total updates automatically as sales age out of its time window.') ?></p>
+                </div>
             </section>
             <section class="admin-insights-grid">
                 <article class="admin-panel">
@@ -84,7 +113,7 @@ require dirname(__DIR__) . '/includes/header.php';
             <section class="admin-panel orders-panel">
                 <div class="panel-heading"><div><span class="panel-kicker"><?= h(lang() === 'fr' ? 'Dernière activité' : 'Latest activity') ?></span><h2><?= h(lang() === 'fr' ? 'Historique des commandes' : 'Order history') ?></h2></div><a class="panel-link" href="commandes.php"><?= h(lang() === 'fr' ? 'Tout voir' : 'View all') ?> <?= icon('arrow') ?></a></div>
                 <?php if (!$recent): ?><p class="admin-empty"><?= h(lang() === 'fr' ? 'Les commandes payées apparaîtront ici.' : 'Paid orders will appear here.') ?></p><?php else: ?>
-                    <div class="table-wrap"><table class="admin-table"><thead><tr><th><?= h(lang() === 'fr' ? 'Référence' : 'Reference') ?></th><th><?= h(lang() === 'fr' ? 'Client' : 'Customer') ?></th><th><?= h(lang() === 'fr' ? 'Forfait' : 'Plan') ?></th><th><?= h(lang() === 'fr' ? 'Montant' : 'Amount') ?></th><th><?= h(lang() === 'fr' ? 'Statut' : 'Status') ?></th></tr></thead><tbody>
+                    <div class="table-wrap responsive-order-table-wrap"><table class="admin-table responsive-order-table"><thead><tr><th scope="col"><?= h(lang() === 'fr' ? 'Référence' : 'Reference') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Client' : 'Customer') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Forfait' : 'Plan') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Montant' : 'Amount') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Statut' : 'Status') ?></th></tr></thead><tbody>
                     <?php foreach ($recent as $row): ?>
                         <?php
                         $recentStatus = (string) $row['status'];
@@ -100,7 +129,7 @@ require dirname(__DIR__) . '/includes/header.php';
                             ? $recentStatus
                             : 'payment_unknown';
                         ?>
-                        <tr><td class="reference-cell"><?= h($row['client_reference']) ?></td><td><?= h($row['customer_phone']) ?></td><td><span class="operator-pill <?= h(operator_color($row['operator'])) ?>"><?= h(operator_label($row['operator'])) ?></span> <?= h($row['package_name']) ?></td><td><?= h(format_price($row['amount'])) ?></td><td><span class="status-pill <?= h($recentStatusClass) ?>"><?= h($recentStatusLabel) ?></span></td></tr>
+                        <tr><td class="reference-cell" data-label="<?= h(lang() === 'fr' ? 'Référence' : 'Reference') ?>"><?= h($row['client_reference']) ?></td><td data-label="<?= h(lang() === 'fr' ? 'Client' : 'Customer') ?>"><?= h($row['customer_phone']) ?></td><td data-label="<?= h(lang() === 'fr' ? 'Forfait' : 'Plan') ?>"><span class="operator-pill <?= h(operator_color($row['operator'])) ?>"><?= h(operator_label($row['operator'])) ?></span> <?= h($row['package_name']) ?></td><td data-label="<?= h(lang() === 'fr' ? 'Montant' : 'Amount') ?>"><?= h(format_price($row['amount'])) ?></td><td data-label="<?= h(lang() === 'fr' ? 'Statut' : 'Status') ?>"><span class="status-pill <?= h($recentStatusClass) ?>"><?= h($recentStatusLabel) ?></span></td></tr>
                     <?php endforeach; ?>
                     </tbody></table></div>
                 <?php endif; ?>
