@@ -1312,24 +1312,6 @@ body.site-body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
 .admin-body .button-check-payment:hover { transform: translateY(-1px); border-color: #104a9d; background: #104a9d; color: #fff; box-shadow: 0 6px 15px rgba(20, 88, 184, .25); }
 
-@media (max-width: 1099px) {
-    .admin-body .responsive-order-table-wrap { overflow: visible; border: 0; border-radius: 0; background: transparent; }
-    .admin-body .responsive-order-table { width: 100%; min-width: 0; display: block; border-collapse: separate; }
-    .admin-body .responsive-order-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-    .admin-body .responsive-order-table tbody { display: grid; gap: 11px; }
-    .admin-body .responsive-order-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid #dce4ef; border-radius: 14px; background: #fff; box-shadow: 0 5px 16px rgba(24, 43, 73, .06); transition: transform .16s ease, box-shadow .16s ease; }
-    .admin-body .responsive-order-table tbody tr:hover { transform: translateY(-1px); background: #fff; box-shadow: 0 8px 20px rgba(24, 43, 73, .09); }
-    .admin-body .responsive-order-table td { min-width: 0; display: block; padding: 11px 12px !important; border: 0 !important; color: #34445a; overflow-wrap: anywhere; vertical-align: top; white-space: normal; }
-    .admin-body .responsive-order-table td::before { content: attr(data-label); display: block; margin-bottom: 5px; color: #718198; font-size: 10px; font-weight: 850; letter-spacing: .045em; text-transform: uppercase; }
-    .admin-body .responsive-order-table td:nth-child(1),
-    .admin-body .responsive-order-table td:nth-child(2),
-    .admin-body .responsive-order-table td:nth-child(7) { grid-column: 1 / -1; }
-    .admin-body .responsive-order-table td:nth-child(7) { display: flex; align-items: center; gap: 11px; margin-top: 3px; padding-top: 13px !important; border-top: 1px solid #edf1f6 !important; }
-    .admin-body .responsive-order-table td:nth-child(7)::before { flex: 0 0 auto; margin: 0; }
-    .admin-body .responsive-order-table td form { margin: 0; }
-    .admin-body .responsive-order-table .reference-cell { white-space: normal; }
-}
-
 @media (max-width: 480px) {
     .admin-body .revenue-period-panel { gap: 13px; }
     .admin-body .revenue-period-heading { align-items: flex-start; flex-direction: column; }

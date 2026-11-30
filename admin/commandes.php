@@ -148,7 +148,7 @@ require dirname(__DIR__) . '/includes/header.php';
                     ? 'Cette liste s’actualise toutes les 30 secondes. Les notifications confirment automatiquement les paiements; utilisez « Vérifier » pour relire un statut en attente.'
                     : 'This list refreshes every 30 seconds. Webhooks automatically confirm payments; use “Check” to re-read a pending status.') ?></p>
                 <?php if (!$orders): ?><p class="admin-empty"><?= h(lang() === 'fr' ? 'Aucune commande ne correspond à votre recherche.' : 'No orders match your search.') ?></p><?php else: ?>
-                    <div class="table-wrap responsive-order-table-wrap"><table class="admin-table responsive-order-table"><thead><tr><th scope="col"><?= h(lang() === 'fr' ? 'Référence' : 'Reference') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Client' : 'Customer') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Forfait' : 'Plan') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Paiement' : 'Payment') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Montant' : 'Amount') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Statut' : 'Status') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Action' : 'Action') ?></th></tr></thead><tbody>
+                    <div class="table-wrap"><table class="admin-table"><thead><tr><th scope="col"><?= h(lang() === 'fr' ? 'Référence' : 'Reference') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Client' : 'Customer') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Forfait' : 'Plan') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Paiement' : 'Payment') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Montant' : 'Amount') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Statut' : 'Status') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Action' : 'Action') ?></th></tr></thead><tbody>
                     <?php foreach ($orders as $order): ?>
                         <?php
                         $orderStatus = (string) $order['status'];
@@ -165,13 +165,13 @@ require dirname(__DIR__) . '/includes/header.php';
                             : 'payment_unknown';
                         ?>
                         <tr>
-                            <td class="reference-cell" data-label="<?= h(lang() === 'fr' ? 'Référence' : 'Reference') ?>"><?= h($order['client_reference']) ?><small class="cell-subtitle"><?= h($order['paid_at'] ?? $order['created_at']) ?></small></td>
-                            <td data-label="<?= h(lang() === 'fr' ? 'Client' : 'Customer') ?>"><?= h($order['customer_phone']) ?><small class="cell-subtitle"><?= h(lang() === 'fr' ? 'Payeur :' : 'Payer:') ?> <?= h($order['payment_phone']) ?></small></td>
-                            <td data-label="<?= h(lang() === 'fr' ? 'Forfait' : 'Plan') ?>"><span class="operator-pill <?= h(operator_color($order['operator'])) ?>"><?= h(operator_label($order['operator'])) ?></span><small class="cell-subtitle"><?= h($order['package_name']) ?></small></td>
-                            <td data-label="<?= h(lang() === 'fr' ? 'Paiement' : 'Payment') ?>"><?= h(chad_payment_method_label((string) $order['payment_method']) ?? (string) $order['payment_method']) ?></td>
-                            <td data-label="<?= h(lang() === 'fr' ? 'Montant' : 'Amount') ?>"><strong><?= h(format_price($order['amount'])) ?></strong></td>
-                            <td data-label="<?= h(lang() === 'fr' ? 'Statut' : 'Status') ?>"><span class="status-pill <?= h($orderStatusClass) ?>"><?= h($orderStatusLabel) ?></span></td>
-                            <td data-label="<?= h(lang() === 'fr' ? 'Action' : 'Action') ?>">
+                            <td class="reference-cell"><?= h($order['client_reference']) ?><small class="cell-subtitle"><?= h($order['paid_at'] ?? $order['created_at']) ?></small></td>
+                            <td><?= h($order['customer_phone']) ?><small class="cell-subtitle"><?= h(lang() === 'fr' ? 'Payeur :' : 'Payer:') ?> <?= h($order['payment_phone']) ?></small></td>
+                            <td><span class="operator-pill <?= h(operator_color($order['operator'])) ?>"><?= h(operator_label($order['operator'])) ?></span><small class="cell-subtitle"><?= h($order['package_name']) ?></small></td>
+                            <td><?= h(chad_payment_method_label((string) $order['payment_method']) ?? (string) $order['payment_method']) ?></td>
+                            <td><strong><?= h(format_price($order['amount'])) ?></strong></td>
+                            <td><span class="status-pill <?= h($orderStatusClass) ?>"><?= h($orderStatusLabel) ?></span></td>
+                            <td>
                                 <?php if ($order['status'] === 'paid'): ?>
                                     <form method="post" action="commandes.php"><?= csrf_field() ?><input type="hidden" name="order_id" value="<?= (int) $order['id'] ?>"><input type="hidden" name="action" value="deliver"><button class="button-deliver" type="submit" data-confirm="<?= h(lang() === 'fr' ? 'Confirmer la livraison de ce forfait ?' : 'Confirm delivery of this plan?') ?>"><?= icon('check') ?> <?= h(lang() === 'fr' ? 'Livrer' : 'Deliver') ?></button></form>
                                 <?php elseif (in_array($order['status'], ['pending_payment', 'payment_unknown'], true) && is_string($order['payment_intent_id']) && $order['payment_intent_id'] !== ''): ?>

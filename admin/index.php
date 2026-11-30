@@ -113,7 +113,7 @@ require dirname(__DIR__) . '/includes/header.php';
             <section class="admin-panel orders-panel">
                 <div class="panel-heading"><div><span class="panel-kicker"><?= h(lang() === 'fr' ? 'Dernière activité' : 'Latest activity') ?></span><h2><?= h(lang() === 'fr' ? 'Historique des commandes' : 'Order history') ?></h2></div><a class="panel-link" href="commandes.php"><?= h(lang() === 'fr' ? 'Tout voir' : 'View all') ?> <?= icon('arrow') ?></a></div>
                 <?php if (!$recent): ?><p class="admin-empty"><?= h(lang() === 'fr' ? 'Les commandes payées apparaîtront ici.' : 'Paid orders will appear here.') ?></p><?php else: ?>
-                    <div class="table-wrap responsive-order-table-wrap"><table class="admin-table responsive-order-table"><thead><tr><th scope="col"><?= h(lang() === 'fr' ? 'Référence' : 'Reference') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Client' : 'Customer') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Forfait' : 'Plan') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Montant' : 'Amount') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Statut' : 'Status') ?></th></tr></thead><tbody>
+                    <div class="table-wrap"><table class="admin-table"><thead><tr><th scope="col"><?= h(lang() === 'fr' ? 'Référence' : 'Reference') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Client' : 'Customer') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Forfait' : 'Plan') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Montant' : 'Amount') ?></th><th scope="col"><?= h(lang() === 'fr' ? 'Statut' : 'Status') ?></th></tr></thead><tbody>
                     <?php foreach ($recent as $row): ?>
                         <?php
                         $recentStatus = (string) $row['status'];
@@ -129,7 +129,7 @@ require dirname(__DIR__) . '/includes/header.php';
                             ? $recentStatus
                             : 'payment_unknown';
                         ?>
-                        <tr><td class="reference-cell" data-label="<?= h(lang() === 'fr' ? 'Référence' : 'Reference') ?>"><?= h($row['client_reference']) ?></td><td data-label="<?= h(lang() === 'fr' ? 'Client' : 'Customer') ?>"><?= h($row['customer_phone']) ?></td><td data-label="<?= h(lang() === 'fr' ? 'Forfait' : 'Plan') ?>"><span class="operator-pill <?= h(operator_color($row['operator'])) ?>"><?= h(operator_label($row['operator'])) ?></span> <?= h($row['package_name']) ?></td><td data-label="<?= h(lang() === 'fr' ? 'Montant' : 'Amount') ?>"><?= h(format_price($row['amount'])) ?></td><td data-label="<?= h(lang() === 'fr' ? 'Statut' : 'Status') ?>"><span class="status-pill <?= h($recentStatusClass) ?>"><?= h($recentStatusLabel) ?></span></td></tr>
+                        <tr><td class="reference-cell"><?= h($row['client_reference']) ?></td><td><?= h($row['customer_phone']) ?></td><td><span class="operator-pill <?= h(operator_color($row['operator'])) ?>"><?= h(operator_label($row['operator'])) ?></span> <?= h($row['package_name']) ?></td><td><?= h(format_price($row['amount'])) ?></td><td><span class="status-pill <?= h($recentStatusClass) ?>"><?= h($recentStatusLabel) ?></span></td></tr>
                     <?php endforeach; ?>
                     </tbody></table></div>
                 <?php endif; ?>
