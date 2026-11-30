@@ -37,7 +37,7 @@ try {
         $message = match ($message) {
             'Ce forfait n’est plus disponible.' => 'This data plan is no longer available.',
             'Choisissez un moyen de paiement.' => 'Choose a payment method.',
-            'Vérifiez le numéro gabonais saisi.' => 'Check the Gabonese phone number you entered.',
+            'Vérifiez le numéro tchadien saisi.' => 'Check the Chadian phone number you entered.',
             'Rechargez la page puis réessayez.' => 'Reload the page and try again.',
             'Rechargez la page pour démarrer une autre commande.' => 'Reload the page to start another order.',
             default => 'Check your details and try again.',

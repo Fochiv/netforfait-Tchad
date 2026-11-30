@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/includes/bootstrap.php';
 
-$pageTitle = 'Gooddeal Data — ' . t('hero_title');
+$pageTitle = 'NetForfait Tchad — ' . t('hero_title');
 $operatorFilter = $_GET['operateur'] ?? 'tous';
 if (!in_array($operatorFilter, ['tous', 'airtel', 'moov'], true)) {
     $operatorFilter = 'tous';
@@ -28,15 +28,13 @@ try {
     $availableMethods = [];
     $serviceCatalogLoaded = false;
 }
-$paymentOptions = $serviceCatalogLoaded
-    ? $availableMethods
-    : ['airtel_money' => 'Airtel Money', 'moov_money' => 'Moov Money'];
+$paymentOptions = $serviceCatalogLoaded ? $availableMethods : [];
 require __DIR__ . '/includes/header.php';
 ?>
 <header class="topbar">
     <div class="container topbar-inner">
-        <a class="brand-mark" href="/" aria-label="Gooddeal Data">
-            <img src="/Logo_Airtel_Libertis_data.png" alt="">
+        <a class="brand-mark" href="/" aria-label="NetForfait Tchad">
+            <img src="/Logo_NetForfaitTchad.png" alt="">
         </a>
         <nav class="topbar-actions" aria-label="<?= h(t('language')) ?>">
             <a class="language-link <?= $currentLanguage === 'fr' ? 'active' : '' ?>" href="?lang=fr"><?= $currentLanguage === 'fr' ? 'FR' : 'FR' ?></a>
@@ -51,7 +49,7 @@ require __DIR__ . '/includes/header.php';
         <div class="container hero-content">
             <div class="hero-copy">
                 <span class="eyebrow"><?= h(t('tagline')) ?></span>
-                <h1><?= h(t('hero_title')) ?><br><span class="brand-word airtel-word"><?= h(operator_label('airtel')) ?></span> <span class="brand-join">&amp;</span> <span class="brand-word moov-word"><?= h(operator_label('moov')) ?></span> <span class="brand-country">Gabon</span></h1>
+                <h1><?= h(t('hero_title')) ?><br><span class="brand-word airtel-word"><?= h(operator_label('airtel')) ?></span> <span class="brand-join">&amp;</span> <span class="brand-word moov-word"><?= h(operator_label('moov')) ?></span> <span class="brand-country">Tchad</span></h1>
                 <p><?= h(t('hero_text')) ?></p>
             </div>
             <div class="operator-picker" aria-labelledby="operator-label">
@@ -62,7 +60,7 @@ require __DIR__ . '/includes/header.php';
                     <?= icon('arrow', 'operator-arrow') ?>
                 </a>
                 <a class="operator-card operator-moov" href="#forfaits" data-operator-link="moov">
-                    <span class="operator-logo"><img src="/moov-gabon.jpg" alt="Moov Africa"></span>
+                    <span class="operator-logo"><img src="/moov-tchad.jpg" alt="Moov Africa"></span>
                     <span class="operator-copy"><strong>Moov</strong><small><?= h(t('see_plans')) ?></small></span>
                     <?= icon('arrow', 'operator-arrow') ?>
                 </a>
@@ -93,7 +91,7 @@ require __DIR__ . '/includes/header.php';
                     <?php $operator = (string) $package['operator']; ?>
                     <article class="plan-card <?= h(operator_color($operator)) ?>" data-operator="<?= h($operator) ?>">
                         <div class="plan-card-top">
-                            <img class="plan-operator-logo" src="<?= $operator === 'airtel' ? '/logo-airtel.jpg' : '/moov-gabon.jpg' ?>" alt="<?= h(operator_label($operator)) ?>">
+                            <img class="plan-operator-logo" src="<?= $operator === 'airtel' ? '/logo-airtel.jpg' : '/moov-tchad.jpg' ?>" alt="<?= h(operator_label($operator)) ?>">
                             <span class="plan-badge"><?= h(operator_label($operator)) ?></span>
                         </div>
                         <h3><?= h(localized_package_name((string) $package['data_volume'])) ?></h3>
@@ -140,13 +138,13 @@ require __DIR__ . '/includes/header.php';
 
 <footer class="site-footer">
     <div class="container footer-inner">
-        <a class="footer-logo" href="/" aria-label="Gooddeal Data"><img src="/Logo_Airtel_Libertis_data.png" alt=""></a>
-        <span>© <?= date('Y') ?> Gooddeal Data. <?= h(t('footer_rights')) ?></span>
-        <a href="mailto:support@gooddeal-ga.top">support@gooddeal-ga.top</a>
+        <a class="footer-logo" href="/" aria-label="NetForfait Tchad"><img src="/Logo_NetForfaitTchad.png" alt=""></a>
+        <span>© <?= date('Y') ?> NetForfait Tchad. <?= h(t('footer_rights')) ?></span>
+        <a href="mailto:support@netforfait-tchad.top">support@netforfait-tchad.top</a>
     </div>
 </footer>
 
-<a class="support-fab" href="mailto:support@gooddeal-ga.top" aria-label="<?= h(t('support')) ?>" title="<?= h(t('support')) ?>">
+<a class="support-fab" href="mailto:support@netforfait-tchad.top" aria-label="<?= h(t('support')) ?>" title="<?= h(t('support')) ?>">
     <?= icon('headset') ?>
 </a>
 <?php $activeCustomerNav = 'home'; require __DIR__ . '/includes/customer-bottom-nav.php'; ?>
@@ -167,7 +165,7 @@ require __DIR__ . '/includes/header.php';
                 <input type="hidden" name="checkout_token" value="<?= h($checkoutToken) ?>">
                 <input type="hidden" name="package_id" id="packageId">
                 <label class="form-label" for="customerPhone"><?= h(t('recipient_phone')) ?></label>
-                <input class="form-control" type="tel" id="customerPhone" name="customer_phone" inputmode="tel" autocomplete="tel" placeholder="07X XX XX XX" required>
+                <input class="form-control" type="tel" id="customerPhone" name="customer_phone" inputmode="tel" autocomplete="tel" placeholder="XX XX XX XX" required>
                 <fieldset class="payment-method-fieldset">
                     <legend class="form-label"><?= h(t('payment_method')) ?></legend>
                     <?php if ($paymentOptions): ?>
@@ -176,7 +174,7 @@ require __DIR__ . '/includes/header.php';
                                 <?php $methodId = 'payment-' . preg_replace('/[^a-z0-9-]+/i', '-', (string) $method); ?>
                                 <label class="payment-choice <?= str_contains((string) $label, 'Airtel') ? 'payment-choice-airtel' : 'payment-choice-moov' ?>" for="<?= h($methodId) ?>">
                                     <input class="payment-radio" id="<?= h($methodId) ?>" type="radio" name="payment_method" value="<?= h($method) ?>" required>
-                                    <img src="<?= str_contains((string) $label, 'Airtel') ? '/logo-airtel.jpg' : '/moov-gabon.jpg' ?>" alt="">
+                                    <img src="<?= str_contains((string) $label, 'Airtel') ? '/logo-airtel.jpg' : '/moov-tchad.jpg' ?>" alt="">
                                     <span class="payment-choice-label"><?= h((string) $label) ?></span>
                                     <span class="payment-radio-indicator" aria-hidden="true"></span>
                                 </label>
@@ -187,7 +185,7 @@ require __DIR__ . '/includes/header.php';
                     <?php endif; ?>
                 </fieldset>
                 <label class="form-label mt-3" for="payerPhone"><?= h(t('payment_phone')) ?></label>
-                <input class="form-control" type="tel" id="payerPhone" name="payment_phone" inputmode="tel" autocomplete="tel" placeholder="07X XX XX XX" required>
+                <input class="form-control" type="tel" id="payerPhone" name="payment_phone" inputmode="tel" autocomplete="tel" placeholder="XX XX XX XX" required>
                 <p class="form-feedback" id="purchaseFeedback" role="status"></p>
                 <div class="modal-actions">
                     <button type="button" class="button-secondary" data-bs-dismiss="modal"><?= h(t('cancel')) ?></button>
@@ -199,7 +197,7 @@ require __DIR__ . '/includes/header.php';
     </div>
 </div>
 <script>
-window.GooddealData = {
+window.NetForfaitTchad = {
     lang: <?= json_encode($currentLanguage, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
     copy: {
         phoneError: <?= json_encode(t('phone_error'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,

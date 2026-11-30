@@ -51,7 +51,7 @@ require dirname(__DIR__) . '/includes/header.php';
             <a href="?lang=fr" class="<?= $currentLanguage === 'fr' ? 'active' : '' ?>">FR</a>
             <a href="?lang=en" class="<?= $currentLanguage === 'en' ? 'active' : '' ?>">EN</a>
         </nav>
-        <a class="login-logo" href="/" aria-label="Gooddeal Data"><img src="/Logo_Airtel_Libertis_data.png" alt=""></a>
+        <a class="login-logo" href="/" aria-label="NetForfait Tchad"><img src="/Logo_NetForfaitTchad.png" alt=""></a>
         <span class="eyebrow"><?= h(lang() === 'fr' ? 'Espace sécurisé' : 'Secure area') ?></span>
         <h1><?= h(lang() === 'fr' ? 'Connexion admin' : 'Admin sign in') ?></h1>
         <p><?= h(lang() === 'fr' ? 'Connectez-vous pour gérer les forfaits et les commandes.' : 'Sign in to manage plans and orders.') ?></p>

@@ -19,6 +19,6 @@ return [
     'BIZCONNECTPAY_LIVE_CLIENT_SECRET' => 'YOUR_LIVE_CLIENT_SECRET',
     'BIZCONNECTPAY_LIVE_WEBHOOK_SECRET' => 'YOUR_LIVE_WEBHOOK_SECRET',
     'ADMIN_INITIAL_PASSWORD' => 'CHOOSE_A_NEW_ADMIN_PASSWORD',
-    'PUBLIC_WEBHOOK_URL' => 'https://gooddeal-ga.top/webhook.php',
+    'PUBLIC_WEBHOOK_URL' => 'https://netforfait-tchad.top/webhook.php',
 ];
 

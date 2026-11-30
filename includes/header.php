@@ -9,8 +9,8 @@ $isAdminPage = str_contains($_SERVER['SCRIPT_NAME'] ?? '', '/admin/');
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f6f7fb">
-    <title><?= h($pageTitle ?? 'Gooddeal Data') ?></title>
-    <link rel="icon" type="image/png" href="/Logo_Airtel_Libertis_data.png">
+    <title><?= h($pageTitle ?? 'NetForfait Tchad') ?></title>
+    <link rel="icon" type="image/png" href="/Logo_NetForfaitTchad.png">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="/assets/css/site.css" rel="stylesheet">
 </head>

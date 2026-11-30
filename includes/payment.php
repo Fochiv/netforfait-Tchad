@@ -39,7 +39,7 @@ function bizconnectpay_configured(): bool
     }
 }
 
-function gabon_payment_method_label(string $method): ?string
+function chad_payment_method_label(string $method): ?string
 {
     $normalized = strtolower(trim($method));
     if (str_contains($normalized, 'airtel')) {
@@ -127,7 +127,7 @@ function bcp_services(): array
     if (!bizconnectpay_configured()) {
         return [];
     }
-    $cacheKey = 'bcp_services_ga_v3_' . strtolower(bizconnectpay_environment());
+    $cacheKey = 'bcp_services_td_v1_' . strtolower(bizconnectpay_environment());
     $pdo = db();
     $statement = $pdo->prepare('SELECT cache_value, expires_at FROM app_cache WHERE cache_key = ?');
     $statement->execute([$cacheKey]);
@@ -142,13 +142,13 @@ function bcp_services(): array
     $all = $response['data']['services'] ?? [];
     $services = [];
     foreach (is_array($all) ? $all : [] as $service) {
-        if (($service['country']['code'] ?? '') === 'GA'
+        if (($service['country']['code'] ?? '') === 'TD'
             && ($service['currency']['code'] ?? '') === 'XAF'
             && ($service['operation'] ?? '') === 'COLLECTION'
             && ($service['method_type'] ?? '') === 'MOBILE_MONEY'
             && ($service['available'] ?? false) === true) {
             $method = (string) ($service['payment_method'] ?? '');
-            $label = gabon_payment_method_label($method);
+            $label = chad_payment_method_label($method);
             if ($label !== null) {
                 $services[$method] = $label;
             }
@@ -161,23 +161,20 @@ function bcp_services(): array
     return $services;
 }
 
-function normalize_gabon_phone(string $phone): ?string
+function normalize_chad_phone(string $phone): ?string
 {
     $digits = preg_replace('/\D+/', '', $phone) ?? '';
-    if (str_starts_with($digits, '241')) {
+    if (str_starts_with($digits, '00235')) {
+        $national = substr($digits, 5);
+    } elseif (str_starts_with($digits, '235')) {
         $national = substr($digits, 3);
     } else {
         $national = $digits;
     }
-    if (strlen($national) === 9 && str_starts_with($national, '0')) {
-        $national = substr($national, 1);
-    } elseif (strlen($national) === 8 && str_starts_with($national, '0')) {
-        $national = substr($national, 1);
-    }
-    if (strlen($national) < 7 || strlen($national) > 8) {
+    if (!preg_match('/^[679][0-9]{7}$/', $national)) {
         return null;
     }
-    return '+241' . $national;
+    return '+235' . $national;
 }
 
 function bcp_local_order_status(string $providerStatus): string
@@ -203,13 +200,13 @@ function create_mobile_money_order(int $packageId, string $customerPhone, string
     if (!is_array($package)) {
         throw new InvalidArgumentException('Ce forfait n’est plus disponible.');
     }
-    if (gabon_payment_method_label($method) === null) {
+    if (chad_payment_method_label($method) === null) {
         throw new InvalidArgumentException('Choisissez un moyen de paiement.');
     }
-    $normalizedCustomer = normalize_gabon_phone($customerPhone);
-    $normalizedPayer = normalize_gabon_phone($paymentPhone);
+    $normalizedCustomer = normalize_chad_phone($customerPhone);
+    $normalizedPayer = normalize_chad_phone($paymentPhone);
     if ($normalizedCustomer === null || $normalizedPayer === null) {
-        throw new InvalidArgumentException('Vérifiez le numéro gabonais saisi.');
+        throw new InvalidArgumentException('Vérifiez le numéro tchadien saisi.');
     }
 
     $clientReference = 'GD' . strtoupper($requestToken);
@@ -264,7 +261,7 @@ function create_mobile_money_order(int $packageId, string $customerPhone, string
         $result = bcp_request('POST', '/payments', [
             'amount' => (string) (int) $package['price'],
             'currency' => 'XAF',
-            'country' => 'GA',
+            'country' => 'TD',
             'operation' => 'COLLECTION',
             'payment_method' => $method,
             'payer' => ['phone_number' => $normalizedPayer, 'lang' => lang()],
@@ -279,7 +276,10 @@ function create_mobile_money_order(int $packageId, string $customerPhone, string
         if (!is_string($intentId) || $intentId === ''
             || !is_string($reference) || $reference === ''
             || $apiAmount !== (float) (int) $package['price']
+            || ($data['country'] ?? '') !== 'TD'
             || ($data['currency'] ?? '') !== 'XAF'
+            || ($data['operation'] ?? '') !== 'COLLECTION'
+            || ($data['payment_method'] ?? '') !== $method
             || ($data['environment'] ?? '') !== bizconnectpay_environment()
             || $apiStatus === '') {
             throw new RuntimeException('Payment service unavailable.');
@@ -327,7 +327,7 @@ function refresh_mobile_money_order_status(array $order): void
     if (!is_array($data)
         || ($data['id'] ?? '') !== $intentId
         || ($data['environment'] ?? '') !== bizconnectpay_environment()
-        || ($data['country'] ?? '') !== 'GA'
+        || ($data['country'] ?? '') !== 'TD'
         || ($data['currency'] ?? '') !== 'XAF'
         || ($data['operation'] ?? '') !== 'COLLECTION'
         || ($data['payment_method'] ?? '') !== (string) ($order['payment_method'] ?? '')

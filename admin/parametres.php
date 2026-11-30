@@ -35,8 +35,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             }
             $services = bcp_services();
             $apiMessage = lang() === 'fr'
-                ? (count($services) ? 'Connexion prête. ' . count($services) . ' moyen(s) de paiement disponible(s) au Gabon.' : 'Connexion établie, mais aucun moyen de paiement Mobile Money n’est activé pour le Gabon.')
-                : (count($services) ? 'Connection ready. ' . count($services) . ' payment method(s) available in Gabon.' : 'Connected, but no Mobile Money payment method is enabled for Gabon.');
+                ? (count($services) ? 'Connexion prête. ' . count($services) . ' moyen(s) de paiement disponible(s) au Tchad.' : 'Connexion établie, mais aucun moyen de paiement Mobile Money n’est activé pour le Tchad.')
+                : (count($services) ? 'Connection ready. ' . count($services) . ' payment method(s) available in Chad.' : 'Connected, but no Mobile Money payment method is enabled for Chad.');
             $apiMessageClass = count($services) ? 'success' : 'warning';
         } catch (Throwable) {
             $apiMessage = lang() === 'fr'
@@ -83,13 +83,13 @@ require dirname(__DIR__) . '/includes/header.php';
                     : 'Payment credentials stay on the server. They are never sent to the browser or shown in the customer interface.') ?></p>
                 <dl class="settings-list">
                     <div><dt><?= h(lang() === 'fr' ? 'Mode' : 'Mode') ?></dt><dd><span class="status-pill <?= h($environmentClass) ?>"><?= h($paymentEnvironment) ?></span></dd></div>
-                    <div><dt><?= h(lang() === 'fr' ? 'Pays / devise' : 'Country / currency') ?></dt><dd>Gabon · XAF</dd></div>
+                    <div><dt><?= h(lang() === 'fr' ? 'Pays / devise' : 'Country / currency') ?></dt><dd><?= h(lang() === 'fr' ? 'Tchad · XAF' : 'Chad · XAF') ?></dd></div>
                     <div><dt><?= h(lang() === 'fr' ? 'Moyens disponibles' : 'Available methods') ?></dt><dd>
                         <?php if (!$paymentMethods): ?><?= h(lang() === 'fr' ? 'Aucun moyen confirmé' : 'No confirmed methods') ?>
-                        <?php else: ?><?= h(implode(', ', array_map(static fn(string $method): string => gabon_payment_method_label($method) ?? $method, array_keys($paymentMethods)))) ?><?php endif; ?>
+                        <?php else: ?><?= h(implode(', ', array_map(static fn(string $method): string => chad_payment_method_label($method) ?? $method, array_keys($paymentMethods)))) ?><?php endif; ?>
                     </dd></div>
-                    <div><dt>Webhook</dt><dd><code><?= h((string) app_config('PUBLIC_WEBHOOK_URL', 'https://gooddeal-ga.top/webhook.php')) ?></code></dd></div>
-                    <div><dt><?= h(lang() === 'fr' ? 'Assistance client' : 'Customer support') ?></dt><dd><a href="mailto:support@gooddeal-ga.top">support@gooddeal-ga.top</a></dd></div>
+                    <div><dt>Webhook</dt><dd><code><?= h((string) app_config('PUBLIC_WEBHOOK_URL', 'https://netforfait-tchad.top/webhook.php')) ?></code></dd></div>
+                    <div><dt><?= h(lang() === 'fr' ? 'Assistance client' : 'Customer support') ?></dt><dd><a href="mailto:support@netforfait-tchad.top">support@netforfait-tchad.top</a></dd></div>
                 </dl>
                 <form method="post" action="parametres.php" class="settings-actions"><?= csrf_field() ?><button class="button-primary" type="submit"><?= icon('shield') ?> <?= h(lang() === 'fr' ? 'Vérifier la connexion' : 'Check connection') ?></button></form>
                 <?php if (!$isConfigured): ?><p class="admin-note"><?= h(lang() === 'fr' ? 'Ajoutez les identifiants et le secret webhook correspondant au mode sélectionné dans la configuration serveur. Ne les collez pas dans une conversation ni dans le code.' : 'Add the credentials and webhook secret for the selected mode in the server configuration. Do not paste them into chat or source code.') ?></p><?php endif; ?>

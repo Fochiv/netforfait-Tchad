@@ -82,6 +82,9 @@ require dirname(__DIR__) . '/includes/header.php';
             <section class="admin-panel">
                 <div class="panel-heading"><div><span class="panel-kicker"><?= count($packages) ?> <?= h(lang() === 'fr' ? 'forfaits au catalogue' : 'plans in catalog') ?></span><h2><?= h(lang() === 'fr' ? 'Tous les forfaits' : 'All plans') ?></h2></div><button class="button-primary" type="button" data-bs-toggle="modal" data-bs-target="#packageModal"><?= icon('plus') ?> <?= h(lang() === 'fr' ? 'Ajouter un forfait' : 'Add a plan') ?></button></div>
                 <div class="table-wrap"><table class="admin-table"><thead><tr><th><?= h(lang() === 'fr' ? 'Opérateur' : 'Network') ?></th><th><?= h(lang() === 'fr' ? 'Data' : 'Data') ?></th><th><?= h(lang() === 'fr' ? 'Validité' : 'Validity') ?></th><th><?= h(lang() === 'fr' ? 'Prix' : 'Price') ?></th><th><?= h(lang() === 'fr' ? 'Statut' : 'Status') ?></th><th><?= h(lang() === 'fr' ? 'Actions' : 'Actions') ?></th></tr></thead><tbody>
+                <?php if (!$packages): ?>
+                    <tr><td colspan="6"><div class="admin-empty"><?= h(lang() === 'fr' ? 'Aucun forfait dans le catalogue. Ajoutez votre premier forfait Airtel ou Moov.' : 'There are no plans in the catalog. Add your first Airtel or Moov plan.') ?> <button class="empty-action" type="button" data-bs-toggle="modal" data-bs-target="#packageModal"><?= h(lang() === 'fr' ? 'Ajouter un forfait' : 'Add a plan') ?></button></div></td></tr>
+                <?php else: ?>
                 <?php foreach ($packages as $package): ?>
                     <tr>
                         <td><span class="operator-pill <?= h(operator_color($package['operator'])) ?>"><?= h(operator_label($package['operator'])) ?></span></td>
@@ -110,6 +113,7 @@ require dirname(__DIR__) . '/includes/header.php';
                         </div></td>
                     </tr>
                 <?php endforeach; ?>
+                <?php endif; ?>
                 </tbody></table></div>
             </section>
         </div>

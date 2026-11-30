@@ -56,7 +56,7 @@
             submit.disabled = true;
             submit.setAttribute('aria-busy', 'true');
             const original = submit.innerHTML;
-            submit.textContent = window.GooddealData?.lang === 'en' ? 'Please wait…' : 'Veuillez patienter…';
+            submit.textContent = window.NetForfaitTchad?.lang === 'en' ? 'Please wait…' : 'Veuillez patienter…';
             try {
                 const response = await fetch(purchaseForm.action, {
                     method: 'POST',
@@ -68,10 +68,10 @@
                 try {
                     result = await response.json();
                 } catch {
-                    throw new Error(window.GooddealData?.copy?.serviceError);
+                    throw new Error(window.NetForfaitTchad?.copy?.serviceError);
                 }
                 if (!response.ok || !result.success) {
-                    throw new Error(result.message || window.GooddealData?.copy?.serviceError);
+                    throw new Error(result.message || window.NetForfaitTchad?.copy?.serviceError);
                 }
                 if (result.redirect_url) {
                     window.location.assign(result.redirect_url);
@@ -79,7 +79,7 @@
                     window.location.assign(result.status_url);
                 }
             } catch (error) {
-                feedback.textContent = error.message || window.GooddealData?.copy?.serviceError;
+                feedback.textContent = error.message || window.NetForfaitTchad?.copy?.serviceError;
                 submit.disabled = false;
                 submit.removeAttribute('aria-busy');
                 submit.innerHTML = original;
@@ -125,7 +125,7 @@
         form.elements.namedItem('validity').value = button.dataset.validity;
         form.elements.namedItem('description').value = button.dataset.description;
         form.elements.namedItem('active').checked = button.dataset.active === '1';
-        document.getElementById('packageModalTitle').textContent = window.GooddealData?.lang === 'en' ? 'Edit plan' : 'Modifier le forfait';
+        document.getElementById('packageModalTitle').textContent = window.NetForfaitTchad?.lang === 'en' ? 'Edit plan' : 'Modifier le forfait';
         bootstrap.Modal.getOrCreateInstance(modal).show();
     }));
     const packageModal = document.getElementById('packageModal');
@@ -135,7 +135,7 @@
             if (!form) return;
             form.reset();
             form.elements.namedItem('id').value = '';
-            document.getElementById('packageModalTitle').textContent = window.GooddealData?.lang === 'en' ? 'New plan' : 'Nouveau forfait';
+            document.getElementById('packageModalTitle').textContent = window.NetForfaitTchad?.lang === 'en' ? 'New plan' : 'Nouveau forfait';
             form.elements.namedItem('active').checked = true;
         });
     }

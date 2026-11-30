@@ -23,6 +23,7 @@ $popular = $pdo->query("SELECT `operator`, package_name, COUNT(*) AS total FROM 
 $statusRows = $pdo->query("SELECT status, COUNT(*) AS total FROM orders GROUP BY status")->fetchAll();
 $recent = $pdo->query("SELECT client_reference, `operator`, package_name, amount, customer_phone, payment_method, status, created_at FROM orders ORDER BY created_at DESC, id DESC LIMIT 8")->fetchAll();
 $paidCount = max(1, $gross);
+$activeAdminPage = 'dashboard';
 $pageTitle = lang() === 'fr' ? 'Tableau de bord' : 'Dashboard';
 require dirname(__DIR__) . '/includes/header.php';
 ?>

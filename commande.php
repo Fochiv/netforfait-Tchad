@@ -37,7 +37,7 @@ require __DIR__ . '/includes/header.php';
         <a class="back-link" href="/"><?= icon('arrow') ?> <?= h(lang() === 'fr' ? 'Retour aux forfaits' : 'Back to plans') ?></a>
         <?php if (!is_array($order)): ?>
             <section class="order-panel">
-                <span class="eyebrow">Gooddeal Data</span>
+                <span class="eyebrow">NetForfait Tchad</span>
                 <h1><?= h(lang() === 'fr' ? 'Commande introuvable' : 'Order not found') ?></h1>
                 <p><?= h(lang() === 'fr' ? 'Vérifiez la référence ou contactez notre assistance.' : 'Check your reference or contact support.') ?></p>
             </section>
@@ -73,12 +73,12 @@ require __DIR__ . '/includes/header.php';
                 <?php if (in_array($order['status'], ['pending_payment', 'payment_unknown'], true) && is_string($order['payment_intent_id']) && $order['payment_intent_id'] !== ''): ?>
                     <button class="button-secondary order-refresh" type="button" onclick="window.location.reload()"><?= h(t('order_refresh')) ?></button>
                 <?php endif; ?>
-                <a class="support-inline" href="mailto:support@gooddeal-ga.top"><?= h(t('support')) ?> · support@gooddeal-ga.top</a>
+                <a class="support-inline" href="mailto:support@netforfait-tchad.top"><?= h(t('support')) ?> · support@netforfait-tchad.top</a>
             </section>
         <?php endif; ?>
     </div>
 </main>
-<a class="support-fab" href="mailto:support@gooddeal-ga.top" aria-label="<?= h(t('support')) ?>" title="<?= h(t('support')) ?>"><?= icon('headset') ?></a>
+<a class="support-fab" href="mailto:support@netforfait-tchad.top" aria-label="<?= h(t('support')) ?>" title="<?= h(t('support')) ?>"><?= icon('headset') ?></a>
 <?php $activeCustomerNav = 'orders'; require __DIR__ . '/includes/customer-bottom-nav.php'; ?>
 <?php require __DIR__ . '/includes/footer.php'; ?>
 
