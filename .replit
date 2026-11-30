@@ -1,4 +1,4 @@
-modules = ["php-8.4", "nodejs-24"]
+modules = ["php-8.2", "web", "nodejs-20"]
 [nix]
 channel = "stable-25_05"
 
