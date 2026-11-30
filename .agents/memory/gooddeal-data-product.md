@@ -1,10 +1,10 @@
 ---
-name: Gooddeal Data product requirements
-description: User-stated customer audience and payment-provider secrecy constraints for the Gabon data-bundle shop.
+name: NetForfait Tchad product requirements
+description: User-stated audience, branding, country, and payment-provider constraints for the Chad data-bundle shop.
 ---
 
-Most Gooddeal Data customers use mobile, so prioritize a simple, readable mobile-first purchase flow. The Gabon checkout must offer Airtel Money and Moov Money only. Customer-facing screens must not reveal which payment aggregator processes transactions. See the project README for the PHP, SQLite/MySQL, and Hostinger constraints.
+The product is NetForfait Tchad, serving customers in Chad. Keep the customer purchase flow simple and mobile-first, offer Airtel Money and Moov Money only when supported for Chad, and never identify the payment aggregator in customer-facing screens. Preserve the existing PHP and MySQL-for-Hostinger setup.
 
-**Why:** The user explicitly set these audience and privacy requirements for this product.
+**Why:** The user asked to rebrand the site for Chad, use Airtel and Moov for Chad payments, and retain MySQL for Hostinger.
 
-**How to apply:** Preserve these constraints when changing customer pages, checkout, or payment messaging; derive the enabled wallet options from the Gabon/XAF service catalogue.
+**How to apply:** Preserve these constraints when changing customer pages, checkout, or payment messaging; check BizConnectPay's current TD/XAF service catalogue before enabling collection methods.
