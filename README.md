@@ -8,7 +8,7 @@ Le workflow démarre le serveur PHP intégré sur le port 5000. Les forfaits de 
 
 Pour créer le premier compte administrateur dans l’aperçu, ajoutez temporairement un secret `ADMIN_INITIAL_PASSWORD` d’au moins 12 caractères, puis ouvrez `/admin/login.php`. Le mot de passe est immédiatement haché dans la base. Retirez ensuite ce secret si vous ne souhaitez plus le conserver.
 
-Sans identifiants BizConnectPay SANDBOX, le catalogue reste consultable mais les moyens de paiement ne sont pas proposés. Aucun paiement ni commande payée n’est simulé.
+L’aperçu Replit utilise le mode `LIVE` dans sa configuration actuelle. Une commande peut donc lancer une vraie demande de paiement; aucun paiement réel n’est lancé automatiquement par le projet.
 
 ## Paiements BizConnectPay
 
@@ -34,13 +34,15 @@ Ne passez à `LIVE` qu’après avoir confirmé dans le catalogue LIVE de l’ap
 - `BIZCONNECTPAY_LIVE_CLIENT_SECRET`
 - `BIZCONNECTPAY_LIVE_WEBHOOK_SECRET`
 
-Un test réel contrôlé reste nécessaire avant l’ouverture publique et peut déplacer des fonds; il exige l’accord du client. L’aperçu Replit reste en SANDBOX par défaut. Aucun test de paiement réel n’est effectué par le projet.
+Un test réel contrôlé peut déplacer des fonds; ne le lancez qu’après avoir vérifié les identifiants LIVE, le catalogue et le webhook. L’aperçu Replit et Hostinger ont des configurations indépendantes. Aucun test de paiement réel n’est effectué automatiquement par le projet.
+
+L’aperçu Replit utilise SQLite, tandis que Hostinger utilise MySQL. Le webhook LIVE configuré pour Hostinger ne met donc pas à jour les commandes de l’aperçu Replit. La page de suivi et l’action admin de vérification peuvent relire leur statut directement auprès de BizConnectPay; pour les encaissements de production, privilégiez le site Hostinger et son webhook.
 
 ## Déploiement sur Hostinger
 
 1. Créez une base MySQL et un utilisateur depuis le panneau Hostinger.
 2. Copiez le contenu du projet dans `public_html`, en conservant `.htaccess`.
-3. Copiez `config.local.example.php` vers `config.local.php`, gardez `DB_DRIVER=mysql` et `BIZCONNECTPAY_ENVIRONMENT=SANDBOX` pour les tests, puis renseignez les paramètres MySQL et uniquement les identifiants/secret webhook du mode choisi. Ne publiez jamais `config.local.php` et ne transmettez pas ses secrets par chat.
+3. Copiez `config.local.example.php` vers `config.local.php`, gardez `DB_DRIVER=mysql`, puis renseignez les paramètres MySQL. Pour les tests, utilisez `BIZCONNECTPAY_ENVIRONMENT=SANDBOX` avec les identifiants SANDBOX; pour la production, utilisez `BIZCONNECTPAY_ENVIRONMENT=LIVE` avec les trois identifiants LIVE. Ne publiez jamais `config.local.php` et ne transmettez pas ses secrets par chat.
 4. Choisissez un nouveau mot de passe administrateur d’au moins 12 caractères, placez-le temporairement dans `ADMIN_INITIAL_PASSWORD`, puis retirez cette valeur après la première initialisation. La base ne conserve que le hash PHP.
 5. Configurez l’URL webhook `https://netforfait-tchad.top/webhook.php` dans la souscription de la même application BizConnectPay.
 6. Vérifiez que l’hébergement dispose de PHP 8.1+ avec PDO MySQL, PDO SQLite, cURL et HTTPS. Les tables se créent automatiquement au premier chargement. Aucun changement ni remplacement de la base MySQL existante n’est requis pour ce rebranding.
