@@ -1203,3 +1203,36 @@ body.site-body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
     text-align: center;
 }
 .footer-logo { margin-inline: auto; }
+
+.admin-body .admin-language {
+    min-width: 64px;
+    height: 42px;
+    gap: 6px;
+    padding: 0 9px;
+    border-color: #a9bed8;
+    background: #edf4ff;
+    color: #12365f;
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: .04em;
+}
+.admin-body .admin-language .icon {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
+    color: #1458b8;
+}
+.admin-body .login-language a {
+    min-width: 44px;
+    padding: 7px 10px;
+    border: 1px solid #c2d0e2;
+    background: #fff;
+    color: #17365b;
+    font-size: 13px;
+    font-weight: 900;
+}
+.admin-body .login-language a.active {
+    border-color: #1458b8;
+    background: #1458b8;
+    color: #fff;
+}
