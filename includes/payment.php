@@ -57,8 +57,16 @@ function bcp_request(string $method, string $path, ?array $payload = null, ?stri
     if ($path === '/auth/application/token') {
         $base = 'https://account.bizconnectpay.com/api/v1';
     }
+    $requestLabel = match (true) {
+        $path === '/auth/application/token' => 'auth_token',
+        $path === '/services' => 'services',
+        $path === '/payments' => 'create_payment',
+        str_starts_with($path, '/payments/') => 'payment_status',
+        default => 'other',
+    };
     $handle = curl_init($base . $path);
     if ($handle === false) {
+        error_log('[BizConnectPay] ' . $requestLabel . ' could not initialize cURL.');
         throw new RuntimeException('Payment service unavailable.');
     }
 
@@ -81,12 +89,24 @@ function bcp_request(string $method, string $path, ?array $payload = null, ?stri
     ]);
     $body = curl_exec($handle);
     $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
+    $curlErrno = curl_errno($handle);
     curl_close($handle);
     if (!is_string($body) || $status < 200 || $status >= 300) {
+        error_log(sprintf(
+            '[BizConnectPay] %s request failed: HTTP %d, cURL errno %d.',
+            $requestLabel,
+            $status,
+            $curlErrno
+        ));
         throw new RuntimeException('Payment service unavailable.');
     }
     $data = json_decode($body, true);
-    if (!is_array($data) || ($data['success'] ?? false) !== true) {
+    if (!is_array($data)) {
+        error_log(sprintf('[BizConnectPay] %s returned invalid JSON (HTTP %d).', $requestLabel, $status));
+        throw new RuntimeException('Payment service unavailable.');
+    }
+    if (($data['success'] ?? false) !== true) {
+        error_log(sprintf('[BizConnectPay] %s returned success=false (HTTP %d).', $requestLabel, $status));
         throw new RuntimeException('Payment service unavailable.');
     }
     return $data;
@@ -273,15 +293,18 @@ function create_mobile_money_order(int $packageId, string $customerPhone, string
         $reference = $data['reference'] ?? null;
         $apiAmount = (float) ($data['amount'] ?? -1);
         $apiStatus = (string) ($data['status'] ?? '');
-        if (!is_string($intentId) || $intentId === ''
-            || !is_string($reference) || $reference === ''
-            || $apiAmount !== (float) (int) $package['price']
-            || ($data['country'] ?? '') !== 'TD'
-            || ($data['currency'] ?? '') !== 'XAF'
-            || ($data['operation'] ?? '') !== 'COLLECTION'
-            || ($data['payment_method'] ?? '') !== $method
-            || ($data['environment'] ?? '') !== bizconnectpay_environment()
-            || $apiStatus === '') {
+        $invalidResponseFields = [];
+        if (!is_string($intentId) || $intentId === '') $invalidResponseFields[] = 'id';
+        if (!is_string($reference) || $reference === '') $invalidResponseFields[] = 'reference';
+        if ($apiAmount !== (float) (int) $package['price']) $invalidResponseFields[] = 'amount';
+        if (($data['country'] ?? '') !== 'TD') $invalidResponseFields[] = 'country';
+        if (($data['currency'] ?? '') !== 'XAF') $invalidResponseFields[] = 'currency';
+        if (($data['operation'] ?? '') !== 'COLLECTION') $invalidResponseFields[] = 'operation';
+        if (($data['payment_method'] ?? '') !== $method) $invalidResponseFields[] = 'payment_method';
+        if (($data['environment'] ?? '') !== bizconnectpay_environment()) $invalidResponseFields[] = 'environment';
+        if ($apiStatus === '') $invalidResponseFields[] = 'status';
+        if ($invalidResponseFields) {
+            error_log('[BizConnectPay] create_payment response rejected; invalid fields: ' . implode(',', $invalidResponseFields) . '.');
             throw new RuntimeException('Payment service unavailable.');
         }
         $redirect = $data['redirect_url'] ?? null;

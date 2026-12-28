@@ -44,7 +44,12 @@ try {
         };
     }
     echo json_encode(['success' => false, 'message' => $message], JSON_THROW_ON_ERROR);
-} catch (Throwable) {
+} catch (Throwable $error) {
+    error_log(sprintf(
+        '[Checkout] create_order failed: exception=%s code=%s.',
+        get_class($error),
+        (string) $error->getCode()
+    ));
     http_response_code(503);
     echo json_encode([
         'success' => false,
