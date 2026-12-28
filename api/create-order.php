@@ -40,10 +40,35 @@ try {
             'Vérifiez le numéro tchadien saisi.' => 'Check the Chadian phone number you entered.',
             'Rechargez la page puis réessayez.' => 'Reload the page and try again.',
             'Rechargez la page pour démarrer une autre commande.' => 'Reload the page to start another order.',
+            'La tentative précédente n’a pas de résultat confirmé. Vérifiez son statut avant toute nouvelle commande.' => 'The previous attempt has no confirmed result. Check its status before starting another order.',
             default => 'Check your details and try again.',
         };
     }
     echo json_encode(['success' => false, 'message' => $message], JSON_THROW_ON_ERROR);
+} catch (BizConnectPayApiException $error) {
+    if ($error->operatorMismatch) {
+        http_response_code(422);
+        echo json_encode([
+            'success' => false,
+            'message' => lang() === 'fr'
+                ? 'Le numéro de paiement ne correspond pas à l’opérateur sélectionné.'
+                : 'The payment number does not match the selected provider.',
+        ], JSON_THROW_ON_ERROR);
+        exit;
+    }
+    error_log(sprintf(
+        '[Checkout] BizConnectPay rejected the request: HTTP %d, correlation_id=%s, provider_code=%s.',
+        $error->httpStatus,
+        $error->correlationId,
+        $error->providerCode !== '' ? $error->providerCode : 'none'
+    ));
+    http_response_code(503);
+    echo json_encode([
+        'success' => false,
+        'message' => lang() === 'fr'
+            ? 'Le paiement est momentanément indisponible. Réessayez plus tard.'
+            : 'Payment is temporarily unavailable. Please try again later.',
+    ], JSON_THROW_ON_ERROR);
 } catch (Throwable $error) {
     error_log(sprintf(
         '[Checkout] create_order failed: exception=%s code=%s.',

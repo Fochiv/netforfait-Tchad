@@ -1,6 +1,18 @@
 <?php
 declare(strict_types=1);
 
+final class BizConnectPayApiException extends RuntimeException
+{
+    public function __construct(
+        public readonly int $httpStatus,
+        public readonly string $correlationId,
+        public readonly string $providerCode = '',
+        public readonly bool $operatorMismatch = false,
+    ) {
+        parent::__construct('BizConnectPay request failed.');
+    }
+}
+
 function bizconnectpay_environment(): string
 {
     $environment = strtoupper(trim((string) app_config('BIZCONNECTPAY_ENVIRONMENT', 'SANDBOX')));
@@ -70,7 +82,20 @@ function bcp_request(string $method, string $path, ?array $payload = null, ?stri
         throw new RuntimeException('Payment service unavailable.');
     }
 
+    $correlationBytes = random_bytes(16);
+    $correlationBytes[6] = chr((ord($correlationBytes[6]) & 0x0f) | 0x40);
+    $correlationBytes[8] = chr((ord($correlationBytes[8]) & 0x3f) | 0x80);
+    $correlationHex = bin2hex($correlationBytes);
+    $correlationId = sprintf(
+        '%s-%s-%s-%s-%s',
+        substr($correlationHex, 0, 8),
+        substr($correlationHex, 8, 4),
+        substr($correlationHex, 12, 4),
+        substr($correlationHex, 16, 4),
+        substr($correlationHex, 20, 12)
+    );
     $headers = ['Accept: application/json', 'Content-Type: application/json'];
+    $headers[] = 'X-Correlation-ID: ' . $correlationId;
     if ($token !== null) {
         $headers[] = 'Authorization: Bearer ' . $token;
     }
@@ -91,23 +116,49 @@ function bcp_request(string $method, string $path, ?array $payload = null, ?stri
     $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
     $curlErrno = curl_errno($handle);
     curl_close($handle);
+    $data = is_string($body) ? json_decode($body, true) : null;
+    $errorDetails = is_array($data['data']['error'] ?? null)
+        ? $data['data']['error']
+        : (is_array($data['error'] ?? null) ? $data['error'] : []);
+    $responseCorrelationId = $data['meta']['correlation_id'] ?? null;
+    if (!is_string($responseCorrelationId) || $responseCorrelationId === '') {
+        $responseCorrelationId = $correlationId;
+    }
+    $providerCode = preg_replace('/[^A-Za-z0-9_.-]/', '', (string) ($errorDetails['code'] ?? '')) ?? '';
+    $providerMessage = is_string($errorDetails['message'] ?? null) ? $errorDetails['message'] : '';
+    $operatorMismatch = stripos($providerMessage, 'operator mismatch') !== false;
     if (!is_string($body) || $status < 200 || $status >= 300) {
         error_log(sprintf(
-            '[BizConnectPay] %s request failed: HTTP %d, cURL errno %d.',
+            '[BizConnectPay] %s request failed: HTTP %d, cURL errno %d, correlation_id=%s, provider_code=%s.',
             $requestLabel,
             $status,
-            $curlErrno
+            $curlErrno,
+            $responseCorrelationId,
+            $providerCode !== '' ? $providerCode : 'none'
+        ));
+        if ($operatorMismatch) {
+            throw new BizConnectPayApiException($status, $responseCorrelationId, $providerCode, true);
+        }
+        throw new BizConnectPayApiException($status, $responseCorrelationId, $providerCode);
+    }
+    if (!is_array($data)) {
+        error_log(sprintf(
+            '[BizConnectPay] %s returned invalid JSON (HTTP %d, correlation_id=%s).',
+            $requestLabel,
+            $status,
+            $responseCorrelationId
         ));
         throw new RuntimeException('Payment service unavailable.');
     }
-    $data = json_decode($body, true);
-    if (!is_array($data)) {
-        error_log(sprintf('[BizConnectPay] %s returned invalid JSON (HTTP %d).', $requestLabel, $status));
-        throw new RuntimeException('Payment service unavailable.');
-    }
     if (($data['success'] ?? false) !== true) {
-        error_log(sprintf('[BizConnectPay] %s returned success=false (HTTP %d).', $requestLabel, $status));
-        throw new RuntimeException('Payment service unavailable.');
+        error_log(sprintf(
+            '[BizConnectPay] %s returned success=false (HTTP %d, correlation_id=%s, provider_code=%s).',
+            $requestLabel,
+            $status,
+            $responseCorrelationId,
+            $providerCode !== '' ? $providerCode : 'none'
+        ));
+        throw new BizConnectPayApiException($status, $responseCorrelationId, $providerCode, $operatorMismatch);
     }
     return $data;
 }
@@ -239,6 +290,10 @@ function create_mobile_money_order(int $packageId, string $customerPhone, string
             || (string) $existing['customer_phone'] !== $normalizedCustomer
             || (string) $existing['payment_phone'] !== $normalizedPayer
             || (string) $existing['payment_method'] !== $method) {
+            if ($existing['status'] === 'payment_unknown'
+                && (!is_string($existing['payment_intent_id']) || $existing['payment_intent_id'] === '')) {
+                throw new InvalidArgumentException('La tentative précédente n’a pas de résultat confirmé. Vérifiez son statut avant toute nouvelle commande.');
+            }
             throw new InvalidArgumentException('Rechargez la page pour démarrer une autre commande.');
         }
         if (in_array($existing['status'], ['paid', 'delivered', 'failed'], true)
@@ -324,10 +379,13 @@ function create_mobile_money_order(int $packageId, string $customerPhone, string
         ]);
         return ['client_reference' => $clientReference, 'redirect_url' => $redirect];
     } catch (Throwable $error) {
-        // The provider may have accepted the request before the connection failed.
-        // Keep the same reference so a retry uses the same idempotency key.
-        $pending = $pdo->prepare("UPDATE orders SET status = 'payment_unknown' WHERE id = ? AND payment_intent_id IS NULL");
-        $pending->execute([$orderId]);
+        // Definitive 4xx responses mean the provider rejected the request; 5xx
+        // and connection failures remain uncertain and must not be retried blindly.
+        $rejected = $error instanceof BizConnectPayApiException
+            && $error->httpStatus >= 400
+            && $error->httpStatus < 500;
+        $pending = $pdo->prepare('UPDATE orders SET status = ? WHERE id = ? AND payment_intent_id IS NULL');
+        $pending->execute([$rejected ? 'failed' : 'payment_unknown', $orderId]);
         throw $error;
     }
 }
