@@ -36,4 +36,4 @@ externalPort = 5000
 [userenv]
 
 [userenv.development]
-BIZCONNECTPAY_ENVIRONMENT = "LIVE"
+BIZCONNECTPAY_ENVIRONMENT = "SANDBOX"
