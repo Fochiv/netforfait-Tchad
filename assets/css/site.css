@@ -1406,3 +1406,11 @@ body.site-body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
     .plan-price { font-size: 18px; }
     .button-buy { min-height: 37px; padding-inline: 11px; }
 }
+
+.purchase-modal .form-label {
+    margin-bottom: 8px;
+    color: #263247;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.35;
+}
