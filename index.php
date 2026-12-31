@@ -9,18 +9,7 @@ if (!in_array($operatorFilter, ['tous', 'airtel', 'moov'], true)) {
 }
 $statement = db()->query("SELECT * FROM packages WHERE active = 1 ORDER BY CASE `operator` WHEN 'airtel' THEN 0 ELSE 1 END, price ASC");
 $packages = $statement->fetchAll();
-$checkoutToken = (string) ($_SESSION['checkout_token'] ?? '');
-if (!preg_match('/^[a-f0-9]{32}$/', $checkoutToken)) {
-    $checkoutToken = bin2hex(random_bytes(16));
-}
-$tokenReference = 'GD' . strtoupper($checkoutToken);
-$existingCheckout = db()->prepare('SELECT status FROM orders WHERE client_reference = ?');
-$existingCheckout->execute([$tokenReference]);
-$existingStatus = $existingCheckout->fetchColumn();
-if (in_array($existingStatus, ['paid', 'delivered', 'failed'], true)) {
-    $checkoutToken = bin2hex(random_bytes(16));
-}
-$_SESSION['checkout_token'] = $checkoutToken;
+$checkoutToken = bin2hex(random_bytes(16));
 try {
     $availableMethods = bcp_services();
     $serviceCatalogLoaded = bizconnectpay_configured();
@@ -163,6 +152,7 @@ require __DIR__ . '/includes/header.php';
             <form id="purchaseForm" action="/api/create-order.php" method="post">
                 <?= csrf_field() ?>
                 <input type="hidden" name="checkout_token" value="<?= h($checkoutToken) ?>">
+                <input type="hidden" name="confirm_uncertain_previous" value="0">
                 <input type="hidden" name="package_id" id="packageId">
                 <label class="form-label" for="customerPhone"><?= h(t('recipient_phone')) ?></label>
                 <input class="form-control" type="tel" id="customerPhone" name="customer_phone" inputmode="tel" autocomplete="tel" placeholder="XX XX XX XX" required>

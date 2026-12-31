@@ -37,8 +37,17 @@
         const summary = document.getElementById('selectedPlanSummary');
         const feedback = document.getElementById('purchaseFeedback');
         const submit = document.getElementById('purchaseSubmit');
+        const checkoutToken = purchaseForm.querySelector('[name="checkout_token"]');
+        const confirmUncertainPrevious = purchaseForm.querySelector('[name="confirm_uncertain_previous"]');
+        const newCheckoutToken = () => {
+            const bytes = new Uint8Array(16);
+            window.crypto.getRandomValues(bytes);
+            return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+        };
         document.querySelectorAll('[data-buy]').forEach((button) => {
             button.addEventListener('click', () => {
+                if (window.crypto?.getRandomValues) checkoutToken.value = newCheckoutToken();
+                confirmUncertainPrevious.value = '0';
                 packageId.value = button.dataset.packageId;
                 summary.innerHTML = '';
                 const label = document.createElement('strong');
@@ -58,17 +67,34 @@
             const original = submit.innerHTML;
             submit.textContent = window.NetForfaitTchad?.lang === 'en' ? 'Please wait…' : 'Veuillez patienter…';
             try {
-                const response = await fetch(purchaseForm.action, {
-                    method: 'POST',
-                    body: new FormData(purchaseForm),
-                    headers: { Accept: 'application/json' },
-                    credentials: 'same-origin',
-                });
-                let result;
-                try {
-                    result = await response.json();
-                } catch {
-                    throw new Error(window.NetForfaitTchad?.copy?.serviceError);
+                const sendOrder = async () => {
+                    const response = await fetch(purchaseForm.action, {
+                        method: 'POST',
+                        body: new FormData(purchaseForm),
+                        headers: { Accept: 'application/json' },
+                        credentials: 'same-origin',
+                    });
+                    let result;
+                    try {
+                        result = await response.json();
+                    } catch {
+                        throw new Error(window.NetForfaitTchad?.copy?.serviceError);
+                    }
+                    return { response, result };
+                };
+                let { response, result } = await sendOrder();
+                if (result.code === 'unconfirmed_previous_payment') {
+                    const warning = window.NetForfaitTchad?.lang === 'en'
+                        ? 'If the previous attempt was actually charged, continuing could charge this number twice. Do you want to start a separate order anyway?'
+                        : 'Si la tentative précédente a finalement été débitée, continuer peut entraîner un double paiement. Veux-tu quand même démarrer une nouvelle commande ?';
+                    if (!window.confirm(`${result.message}\n\n${warning}`)) {
+                        throw new Error(window.NetForfaitTchad?.lang === 'en'
+                            ? 'Check the previous order before continuing.'
+                            : 'Vérifie la commande précédente avant de continuer.');
+                    }
+                    checkoutToken.value = newCheckoutToken();
+                    confirmUncertainPrevious.value = '1';
+                    ({ response, result } = await sendOrder());
                 }
                 if (!response.ok || !result.success) {
                     throw new Error(result.message || window.NetForfaitTchad?.copy?.serviceError);
