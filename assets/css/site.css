@@ -1370,3 +1370,39 @@ body.site-body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
     .admin-body .button-check-all { width: 100%; }
     .admin-body .order-filter-toggle { width: 100%; }
 }
+
+/* Compact plan cards so customers can scan more offers at once. */
+.plan-grid { gap: 10px; }
+.plan-card { min-height: 0; padding: 14px 14px 12px; border-radius: 16px; }
+.plan-card::before { height: 4px; }
+.plan-card-top { margin-bottom: 7px; }
+.plan-operator-logo { width: 31px; height: 31px; border-radius: 9px; }
+.plan-badge { padding: 4px 8px; font-size: 10px; }
+.plan-card h3 { font-size: clamp(27px, 7.5vw, 33px); line-height: 1.02; }
+.plan-subtitle { margin-top: 2px; font-size: 12px; }
+.plan-validity { gap: 6px; margin: 8px 0 10px; font-size: 12px; }
+.plan-validity .icon { width: 16px; height: 16px; }
+.plan-bottom { gap: 8px; }
+.plan-price { font-size: clamp(17px, 4vw, 20px); }
+.button-buy { min-height: 40px; padding-inline: 12px; border-radius: 12px; font-size: 12px; }
+
+@media (min-width: 650px) {
+    .plan-grid { gap: 14px; }
+    .plan-card { min-height: 190px; padding: 16px; }
+}
+
+@media (min-width: 980px) {
+    .plan-card { min-height: 205px; padding: 17px; }
+}
+
+@media (max-width: 649px) {
+    .plan-card { padding: 12px 13px 10px; }
+    .plan-card-top { margin-bottom: 5px; }
+    .plan-operator-logo { width: 28px; height: 28px; }
+    .plan-card h3 { font-size: clamp(26px, 7vw, 30px); }
+    .plan-subtitle { display: none; }
+    .plan-validity { margin: 6px 0 8px; font-size: 11px; }
+    .plan-validity .icon { width: 15px; height: 15px; }
+    .plan-price { font-size: 18px; }
+    .button-buy { min-height: 37px; padding-inline: 11px; }
+}
