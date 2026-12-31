@@ -13,14 +13,6 @@ final class BizConnectPayApiException extends RuntimeException
     }
 }
 
-final class UnconfirmedPriorPaymentException extends RuntimeException
-{
-    public function __construct(public readonly string $clientReference)
-    {
-        parent::__construct('A previous payment attempt has no confirmed result.');
-    }
-}
-
 function bizconnectpay_environment(): string
 {
     $environment = strtoupper(trim((string) app_config('BIZCONNECTPAY_ENVIRONMENT', 'SANDBOX')));
@@ -272,8 +264,7 @@ function create_mobile_money_order(
     string $customerPhone,
     string $paymentPhone,
     string $method,
-    string $requestToken,
-    bool $confirmUncertainPrevious = false
+    string $requestToken
 ): array
 {
     $pdo = db();
@@ -305,10 +296,6 @@ function create_mobile_money_order(
             || (string) $existing['customer_phone'] !== $normalizedCustomer
             || (string) $existing['payment_phone'] !== $normalizedPayer
             || (string) $existing['payment_method'] !== $method) {
-            if ($existing['status'] === 'payment_unknown'
-                && (!is_string($existing['payment_intent_id']) || $existing['payment_intent_id'] === '')) {
-                throw new UnconfirmedPriorPaymentException($clientReference);
-            }
             throw new InvalidArgumentException('Rechargez la page pour démarrer une autre commande.');
         }
         if (in_array($existing['status'], ['paid', 'delivered', 'failed'], true)
@@ -317,22 +304,6 @@ function create_mobile_money_order(
                 'client_reference' => $clientReference,
                 'redirect_url' => is_string($existing['redirect_url']) ? $existing['redirect_url'] : null,
             ];
-        }
-    }
-
-    if (!$confirmUncertainPrevious) {
-        $unresolvedQuery = $pdo->prepare("SELECT client_reference FROM orders
-            WHERE payment_phone = ?
-              AND payment_method = ?
-              AND status = 'payment_unknown'
-              AND payment_intent_id IS NULL
-              AND client_reference <> ?
-            ORDER BY id DESC
-            LIMIT 1");
-        $unresolvedQuery->execute([$normalizedPayer, $method, $clientReference]);
-        $unresolvedReference = $unresolvedQuery->fetchColumn();
-        if (is_string($unresolvedReference) && $unresolvedReference !== '') {
-            throw new UnconfirmedPriorPaymentException($unresolvedReference);
         }
     }
 

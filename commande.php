@@ -61,7 +61,7 @@ require __DIR__ . '/includes/header.php';
                 <span class="order-status-icon <?= h($statusClass) ?>"><?= icon($statusClass === 'success' ? 'check' : 'clock') ?></span>
                 <span class="eyebrow"><?= h(operator_label((string) $order['operator'])) ?> · <?= h(localized_package_name((string) $order['package_name'])) ?></span>
                 <h1><?= h($statusText) ?></h1>
-                <p><?= h(t('order_note')) ?></p>
+                <p><?= h($order['status'] === 'paid' ? t('order_activation_waiting') : t('order_note')) ?></p>
                 <div class="order-details">
                     <div><span><?= h(t('order_number')) ?></span><strong><?= h($order['client_reference']) ?></strong></div>
                     <div><span><?= h(lang() === 'fr' ? 'Montant' : 'Amount') ?></span><strong><?= h(format_price($order['amount'])) ?></strong></div>

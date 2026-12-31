@@ -22,24 +22,13 @@ try {
         trim((string) ($_POST['customer_phone'] ?? '')),
         trim((string) ($_POST['payment_phone'] ?? '')),
         trim((string) ($_POST['payment_method'] ?? '')),
-        trim((string) ($_POST['checkout_token'] ?? '')),
-        ($_POST['confirm_uncertain_previous'] ?? '0') === '1'
+        trim((string) ($_POST['checkout_token'] ?? ''))
     );
     http_response_code(201);
     echo json_encode([
         'success' => true,
         'status_url' => '/commande.php?ref=' . rawurlencode($order['client_reference']),
         'redirect_url' => $order['redirect_url'],
-    ], JSON_THROW_ON_ERROR);
-} catch (UnconfirmedPriorPaymentException $error) {
-    http_response_code(409);
-    echo json_encode([
-        'success' => false,
-        'code' => 'unconfirmed_previous_payment',
-        'message' => lang() === 'fr'
-            ? 'Une transaction précédente avec ce numéro n’a pas encore de résultat confirmé.'
-            : 'A previous transaction for this number does not have a confirmed result yet.',
-        'status_url' => '/commande.php?ref=' . rawurlencode($error->clientReference),
     ], JSON_THROW_ON_ERROR);
 } catch (InvalidArgumentException $error) {
     http_response_code(422);

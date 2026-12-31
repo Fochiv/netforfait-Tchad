@@ -152,7 +152,6 @@ require __DIR__ . '/includes/header.php';
             <form id="purchaseForm" action="/api/create-order.php" method="post">
                 <?= csrf_field() ?>
                 <input type="hidden" name="checkout_token" value="<?= h($checkoutToken) ?>">
-                <input type="hidden" name="confirm_uncertain_previous" value="0">
                 <input type="hidden" name="package_id" id="packageId">
                 <label class="form-label" for="customerPhone"><?= h(t('recipient_phone')) ?></label>
                 <input class="form-control" type="tel" id="customerPhone" name="customer_phone" inputmode="tel" autocomplete="tel" placeholder="XX XX XX XX" required>
